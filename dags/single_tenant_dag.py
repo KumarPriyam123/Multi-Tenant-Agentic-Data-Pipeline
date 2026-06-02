@@ -31,10 +31,12 @@ def _run_tenant_a(**context: dict) -> dict:
     input_path = Path(f"/data/tenant_a/input/{ds}.csv")
     if not input_path.exists():
         input_path.parent.mkdir(parents=True, exist_ok=True)
+        # Clean happy-path data: null email → dropped, age 200 → quarantined,
+        # rest load successfully. (Deliberately-broken inputs arrive in Phase 6.)
         pd.DataFrame(
             {
                 "e-mail": ["alice@x.com", "bob@x.com", None, "carol@x.com", "dave@x.com"],
-                "amt": ["15.0", "25.0", "10.0", "5.0", "bad_value"],
+                "amt": ["15.0", "25.0", "10.0", "5.0", "45.0"],
                 "age": ["30", "N/A", "25", "200", "45"],
                 "order_id": [1, 2, 3, 4, 5],
             }
