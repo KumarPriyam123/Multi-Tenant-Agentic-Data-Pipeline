@@ -1,5 +1,50 @@
 version: "3.9"
 
+# ---------------------------------------------------------------------------
+# Shared Airflow config (applied to every Airflow service via YAML anchor)
+# ---------------------------------------------------------------------------
+x-airflow-common: &airflow-common
+  build: .
+  environment:
+    # Core
+    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:-46BKJoQYlPPOexq0OhDZnIlNepKFf87WFwLt0nfdstY=}
+    # Database (shared with tenant data; separate schemas keep them isolated)
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: >-
+      postgresql+psycopg2://${POSTGRES_USER:-tenant_admin}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-tenant_platform}
+    # Celery broker + backend
+    AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+    AIRFLOW__CELERY__RESULT_BACKEND: >-
+      db+postgresql://${POSTGRES_USER:-tenant_admin}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-tenant_platform}
+    # Webserver
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY:-dev-secret-key}
+    # Reduce log noise in dev
+    AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "30"
+    # ETL engine env — containers reach postgres on the "postgres" hostname
+    POSTGRES_DSN: >-
+      postgresql://${POSTGRES_USER:-tenant_admin}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-tenant_platform}
+    # Make project packages importable (etl_engine, config, agents, …)
+    PYTHONPATH: /opt/airflow
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./etl_engine:/opt/airflow/etl_engine
+    - ./config:/opt/airflow/config
+    - ./agents:/opt/airflow/agents
+    - ./ml:/opt/airflow/ml
+    - ./tenants:/opt/airflow/tenants
+    - ./data:/data
+    - airflow_logs:/opt/airflow/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+# ---------------------------------------------------------------------------
+# Services
+# ---------------------------------------------------------------------------
 services:
   postgres:
     image: postgres:15-alpine
@@ -28,5 +73,51 @@ services:
       timeout: 3s
       retries: 10
 
+  # One-shot init: migrate DB schema + create admin user
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command: >-
+      -c "
+      airflow db migrate &&
+      airflow users create
+        --username admin
+        --firstname Admin
+        --lastname User
+        --role Admin
+        --email admin@example.com
+        --password admin || true
+      "
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-worker:
+    <<: *airflow-common
+    command: celery worker
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
 volumes:
   postgres_data:
+  airflow_logs:
