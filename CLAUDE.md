@@ -93,7 +93,7 @@ python ml/make_dataset.py && python ml/train.py  # build + evaluate the error cl
 Detail + Definition-of-Done for each is in `docs/architecture.md §11` and the test plan in `§12`.
 
 - [x] **Phase 0** — Scaffold + docker-compose (postgres, redis); empty pytest runs
-- [ ] **Phase 1** — ETL engine standalone (registry transforms), runs a config CLI→Postgres, no Airflow
+- [x] **Phase 1** — ETL engine standalone (registry transforms), runs a config CLI→Postgres, no Airflow
 - [ ] **Phase 2** — Airflow up; one hand-wired DAG runs the engine on a schedule
 - [ ] **Phase 3** — Dynamic DAG factory + per-tenant pools/schemas/connections; `test_isolation.py` green
 - [ ] **Phase 4** — Synthetic data + concurrency; `meta.pipeline_runs` shows ≥ 50K rows/day

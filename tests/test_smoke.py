@@ -15,7 +15,8 @@ def test_config_patch_importable() -> None:
 
 def test_etl_engine_importable() -> None:
     from etl_engine import engine, extractors, transformers, validators, loaders
-    assert callable(engine.run_pipeline)
+    from etl_engine.engine import ETLEngine
+    assert callable(ETLEngine)
 
 
 def test_transformers_registry() -> None:
@@ -23,7 +24,7 @@ def test_transformers_registry() -> None:
     import pandas as pd
 
     @op("noop")
-    def noop(df: pd.DataFrame) -> pd.DataFrame:
+    def noop(df: pd.DataFrame, step: dict) -> pd.DataFrame:  # registry fn takes (df, step)
         return df
 
     df = pd.DataFrame({"x": [1, 2, 3]})

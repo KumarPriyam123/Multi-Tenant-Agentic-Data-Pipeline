@@ -1,0 +1,46 @@
+{
+  "tenant_id": "tenant_a",
+  "display_name": "Acme Retail",
+  "schedule": "@hourly",
+  "resources": {
+    "pool": "tenant_a_pool",
+    "pool_slots": 2,
+    "max_active_runs": 1,
+    "priority_weight": 5
+  },
+  "auto_fix": {
+    "enabled": true,
+    "allowed_fix_types": ["CONFIG_PATCH"],
+    "min_confidence": 0.85
+  },
+  "pipeline": {
+    "extract": {
+      "type": "csv",
+      "path": "/data/tenant_a/input/{{ ds }}.csv",
+      "options": { "delimiter": ",", "encoding": "utf-8" }
+    },
+    "transform": [
+      { "op": "rename",     "map": { "e-mail": "email", "amt": "amount" } },
+      { "op": "map_values", "column": "age", "map": { "N/A": null } },
+      { "op": "cast",       "columns": { "amount": "float", "age": "float" } },
+      { "op": "drop_nulls", "columns": ["email"] },
+      { "op": "filter",     "expr": "amount > 0" },
+      { "op": "dedupe",     "keys": ["email", "order_id"] },
+      { "op": "derive",     "column": "amount_with_tax", "expr": "amount * 1.1" }
+    ],
+    "validate": {
+      "schema": {
+        "email":  { "type": "string",  "required": true },
+        "amount": { "type": "float",   "min": 0 },
+        "age":    { "type": "float",   "min": 0, "max": 120 }
+      },
+      "on_violation": "quarantine"
+    },
+    "load": {
+      "type": "postgres",
+      "conn_id": "tenant_a_db",
+      "table": "tenant_a.records",
+      "mode": "append"
+    }
+  }
+}
