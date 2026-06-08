@@ -25,7 +25,7 @@ from etl_engine.validators import check
 
 POSTGRES_DSN = os.environ.get(
     "POSTGRES_DSN",
-    "postgresql://tenant_admin:changeme@localhost:5432/tenant_platform",
+    "postgresql://tenant_admin:changeme@localhost:5434/tenant_platform",
 )
 
 

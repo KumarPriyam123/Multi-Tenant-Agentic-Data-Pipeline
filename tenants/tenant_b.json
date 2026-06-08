@@ -1,0 +1,42 @@
+{
+  "tenant_id": "tenant_b",
+  "display_name": "Beta Logistics",
+  "schedule": "@hourly",
+  "resources": {
+    "pool": "tenant_b_pool",
+    "pool_slots": 2,
+    "max_active_runs": 1,
+    "priority_weight": 3
+  },
+  "auto_fix": {
+    "enabled": false,
+    "allowed_fix_types": [],
+    "min_confidence": 0.90
+  },
+  "pipeline": {
+    "extract": {
+      "type": "csv",
+      "path": "/data/tenant_b/input/{{ ds }}.csv",
+      "options": { "delimiter": ",", "encoding": "utf-8" }
+    },
+    "transform": [
+      { "op": "rename", "map": { "dest": "destination", "wt": "weight_kg" } },
+      { "op": "cast",   "columns": { "weight_kg": "float", "cost": "float" } },
+      { "op": "filter", "expr": "cost > 0" },
+      { "op": "dedupe", "keys": ["tracking_id"] }
+    ],
+    "validate": {
+      "schema": {
+        "tracking_id": { "type": "string", "required": true },
+        "cost":        { "type": "float",  "min": 0 }
+      },
+      "on_violation": "fail"
+    },
+    "load": {
+      "type": "postgres",
+      "conn_id": "tenant_b_db",
+      "table": "tenant_b.records",
+      "mode": "append"
+    }
+  }
+}

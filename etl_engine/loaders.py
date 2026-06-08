@@ -68,7 +68,7 @@ def _load_postgres(df: pd.DataFrame, cfg: dict[str, Any], tenant_id: str) -> Non
 
     conn_str = cfg.get("conn_str") or os.environ.get(
         "POSTGRES_DSN",
-        "postgresql://tenant_admin:changeme@localhost:5432/tenant_platform",
+        "postgresql://tenant_admin:changeme@localhost:5434/tenant_platform",
     )
     table = cfg["table"]  # expected format: "schema.table"
     mode = cfg.get("mode", "append")

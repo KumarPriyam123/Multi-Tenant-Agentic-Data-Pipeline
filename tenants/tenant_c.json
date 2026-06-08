@@ -1,0 +1,44 @@
+{
+  "tenant_id": "tenant_c",
+  "display_name": "Gamma Health",
+  "schedule": "@hourly",
+  "resources": {
+    "pool": "tenant_c_pool",
+    "pool_slots": 3,
+    "max_active_runs": 1,
+    "priority_weight": 7
+  },
+  "auto_fix": {
+    "enabled": true,
+    "allowed_fix_types": ["CONFIG_PATCH"],
+    "min_confidence": 0.85
+  },
+  "pipeline": {
+    "extract": {
+      "type": "csv",
+      "path": "/data/tenant_c/input/{{ ds }}.csv",
+      "options": { "delimiter": ",", "encoding": "utf-8" }
+    },
+    "transform": [
+      { "op": "rename",     "map": { "doc": "doctor", "fee_usd": "fee" } },
+      { "op": "cast",       "columns": { "fee": "float", "duration_min": "float" } },
+      { "op": "drop_nulls", "columns": ["patient_id"] },
+      { "op": "filter",     "expr": "fee >= 0" },
+      { "op": "dedupe",     "keys": ["patient_id", "appointment_date"] },
+      { "op": "derive",     "column": "fee_with_tax", "expr": "fee * 1.18" }
+    ],
+    "validate": {
+      "schema": {
+        "patient_id": { "type": "string", "required": true },
+        "fee":        { "type": "float",  "min": 0 }
+      },
+      "on_violation": "quarantine"
+    },
+    "load": {
+      "type": "postgres",
+      "conn_id": "tenant_c_db",
+      "table": "tenant_c.records",
+      "mode": "append"
+    }
+  }
+}
