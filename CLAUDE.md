@@ -95,7 +95,7 @@ Detail + Definition-of-Done for each is in `docs/architecture.md §11` and the t
 - [x] **Phase 0** — Scaffold + docker-compose (postgres, redis); empty pytest runs
 - [x] **Phase 1** — ETL engine standalone (registry transforms), runs a config CLI→Postgres, no Airflow
 - [x] **Phase 2** — Airflow up; one hand-wired DAG runs the engine on a schedule
-- [ ] **Phase 3** — Dynamic DAG factory + per-tenant pools/schemas/connections; `test_isolation.py` green
+- [x] **Phase 3** — Dynamic DAG factory + per-tenant pools/schemas/connections; `test_isolation.py` green
 - [ ] **Phase 4** — Synthetic data + concurrency; `meta.pipeline_runs` shows ≥ 50K rows/day
 - [ ] **Phase 5** — Error dataset + classifier; `test_classifier.py` asserts ≥ 0.85
 - [ ] **Phase 6** — Agentic layer (callback → classify → diagnose → validate → route); broken run yields a persisted, validated fix_proposal
