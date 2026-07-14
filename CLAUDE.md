@@ -102,7 +102,7 @@ Detail + Definition-of-Done for each is in `docs/architecture.md §11` and the t
 - [x] **Phase 2** — Airflow up; one hand-wired DAG runs the engine on a schedule
 - [x] **Phase 3** — Dynamic DAG factory + per-tenant pools/schemas/connections; `test_isolation.py` green
 - [x] **Phase 4** — Synthetic data + concurrency; `meta.pipeline_runs` shows ≥ 50K rows/day (measured: 55,010/day, max 3 concurrent)
-- [x] **Phase 5** — Error dataset + classifier; `test_classifier.py` asserts ≥ 0.85 (411-row dataset, held-out accuracy 1.00)
+- [x] **Phase 5** — Error dataset + classifier; `test_classifier.py` asserts ≥ 0.85 (399-row dataset, held-out accuracy 1.00)
 - [ ] **Phase 6** — Agentic layer (callback → classify → diagnose → validate → route); broken run yields a persisted, validated fix_proposal
 - [ ] **Phase 7** — Metrics/MTTR + README + demo polish
 

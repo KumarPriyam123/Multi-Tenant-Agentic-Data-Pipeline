@@ -1,13 +1,16 @@
-"""Train TF-IDF + LogisticRegression error classifier (architecture.md §6.5.3).
+"""Train the TF-IDF + LogisticRegression error classifier (architecture.md §6.5.3).
 
-Reusable pieces (`build_pipeline`, `evaluate`) are imported by tests so the exact
-same pipeline + split is used everywhere and no test rows leak into training.
+- Stratified train/test split (TEST_SIZE / RANDOM_STATE are shared with the test
+  so the held-out evaluation uses the exact rows never seen in training).
+- Fits ONLY on the train split (no leakage), prints classification_report,
+  saves a confusion matrix + report as artifacts, and dumps the model.
 
-Artifacts written by `main()`:
-  ml/error_model.pkl               — the fitted pipeline
+Artifacts (gitignored):
   artifacts/classification_report.txt
-  artifacts/confusion_matrix.csv   — rows=true, cols=pred, header=labels
-  artifacts/confusion_matrix.png   — only if matplotlib is available
+  artifacts/confusion_matrix.csv
+
+Model:
+  ml/error_model.pkl
 
 Usage:
     python ml/make_dataset.py && python ml/train.py
@@ -15,7 +18,6 @@ Usage:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import joblib
 import pandas as pd
@@ -25,98 +27,67 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
-_ROOT = Path(__file__).parent.parent
-_DATASET = Path(__file__).parent / "error_dataset.csv"
-_MODEL = Path(__file__).parent / "error_model.pkl"
-_ARTIFACTS = _ROOT / "artifacts"
-
-RANDOM_STATE = 42
+# Shared split contract — test_classifier.py imports these to rebuild the SAME
+# held-out split, guaranteeing it evaluates on rows the model never trained on.
 TEST_SIZE = 0.2
+RANDOM_STATE = 42
+
+_ML_DIR = Path(__file__).parent
+_DATASET = _ML_DIR / "error_dataset.csv"
+_MODEL = _ML_DIR / "error_model.pkl"
+_ARTIFACTS = _ML_DIR.parent / "artifacts"
+
+
+def load_dataset(path: Path = _DATASET) -> pd.DataFrame:
+    if not path.exists():
+        raise FileNotFoundError(f"{path} missing — run: python ml/make_dataset.py")
+    return pd.read_csv(path)
+
+
+def split(df: pd.DataFrame):
+    return train_test_split(
+        df["text"], df["label"],
+        test_size=TEST_SIZE, stratify=df["label"], random_state=RANDOM_STATE,
+    )
 
 
 def build_pipeline() -> Pipeline:
-    return Pipeline(
-        [
-            ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
-            ("lr", LogisticRegression(max_iter=1000, class_weight="balanced")),
-        ]
-    )
-
-
-def split(df: pd.DataFrame) -> tuple[list[str], list[str], list[str], list[str]]:
-    """Stratified, deterministic train/test split (shared by train + test)."""
-    return train_test_split(
-        df["text"].tolist(),
-        df["label"].tolist(),
-        test_size=TEST_SIZE,
-        stratify=df["label"].tolist(),
-        random_state=RANDOM_STATE,
-    )
-
-
-def evaluate(df: pd.DataFrame) -> dict[str, Any]:
-    """Fit on the train split ONLY, evaluate on the held-out test split."""
-    Xtr, Xte, ytr, yte = split(df)
-    clf = build_pipeline()
-    clf.fit(Xtr, ytr)
-    pred = clf.predict(Xte)
-    labels = sorted(set(df["label"]))
-    return {
-        "model": clf,
-        "accuracy": accuracy_score(yte, pred),
-        "report": classification_report(yte, pred, zero_division=0),
-        "cm": confusion_matrix(yte, pred, labels=labels),
-        "labels": labels,
-        "n_train": len(Xtr),
-        "n_test": len(Xte),
-    }
-
-
-def _load_dataset() -> pd.DataFrame:
-    if not _DATASET.exists():
-        from ml.make_dataset import build_dataset  # noqa: PLC0415
-
-        return build_dataset()
-    return pd.read_csv(_DATASET)
+    return Pipeline([
+        ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
+        ("lr", LogisticRegression(max_iter=1000, class_weight="balanced")),
+    ])
 
 
 def main() -> None:
-    df = _load_dataset()
-    res = evaluate(df)
+    df = load_dataset()
+    print(f"Dataset: {len(df)} rows across {df['label'].nunique()} categories")
+
+    X_tr, X_te, y_tr, y_te = split(df)
+    clf = build_pipeline()
+    clf.fit(X_tr, y_tr)
+
+    y_pred = clf.predict(X_te)
+    acc = accuracy_score(y_te, y_pred)
+    report = classification_report(y_te, y_pred)
+    labels = sorted(df["label"].unique())
+    cm = confusion_matrix(y_te, y_pred, labels=labels)
+
+    print(f"\nHeld-out accuracy: {acc:.4f}\n")
+    print(report)
+
     _ARTIFACTS.mkdir(exist_ok=True)
-
-    print(f"Dataset: {len(df)} rows | train={res['n_train']} test={res['n_test']}")
-    print(f"\nHeld-out accuracy: {res['accuracy']:.3f}\n")
-    print(res["report"])
-
     (_ARTIFACTS / "classification_report.txt").write_text(
-        f"Held-out accuracy: {res['accuracy']:.4f}\n\n{res['report']}", encoding="utf-8"
+        f"Held-out accuracy: {acc:.4f}\n\n{report}\n"
     )
-
-    cm_df = pd.DataFrame(res["cm"], index=res["labels"], columns=res["labels"])
+    cm_df = pd.DataFrame(cm, index=labels, columns=labels)
     cm_df.to_csv(_ARTIFACTS / "confusion_matrix.csv")
-    print("\nConfusion matrix (rows=true, cols=pred):")
-    print(cm_df.to_string())
+    print(f"Artifacts -> {_ARTIFACTS}/classification_report.txt, confusion_matrix.csv")
 
-    try:  # optional PNG if matplotlib is installed
-        import matplotlib  # noqa: PLC0415
+    joblib.dump(clf, _MODEL)
+    print(f"Model     -> {_MODEL}")
 
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt  # noqa: PLC0415
-        from sklearn.metrics import ConfusionMatrixDisplay  # noqa: PLC0415
-
-        disp = ConfusionMatrixDisplay(res["cm"], display_labels=res["labels"])
-        disp.plot(xticks_rotation=45, cmap="Blues", colorbar=False)
-        plt.tight_layout()
-        plt.savefig(_ARTIFACTS / "confusion_matrix.png", dpi=120)
-        print(f"Saved {_ARTIFACTS / 'confusion_matrix.png'}")
-    except Exception:
-        print("(matplotlib not installed - PNG skipped, CSV saved)")
-
-    # Refit on ALL data for the shipped model (test already proved the accuracy).
-    final = build_pipeline().fit(df["text"].tolist(), df["label"].tolist())
-    joblib.dump(final, _MODEL)
-    print(f"\nSaved model -> {_MODEL}")
+    if acc < 0.85:
+        raise SystemExit(f"accuracy {acc:.4f} below 0.85 target")
 
 
 if __name__ == "__main__":
