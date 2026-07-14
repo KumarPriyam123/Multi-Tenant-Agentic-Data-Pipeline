@@ -1,0 +1,442 @@
+text,label
+"psycopg2.errors.NotNullViolation: null value in column ""fee"" of relation ""shipments"" violates not-null constraint",null_violation
+"psycopg2.OperationalError: connection to server at ""postgres"", port 5434 failed: Connection refused",connection_error
+"psycopg2.OperationalError: connection to server at ""localhost"", port 5432 failed: Connection refused",connection_error
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 592 fields in line 376, saw 962",data_quality
+ValueError: could not convert string to float: '?' in column order_id,data_quality
+"ValueError: Length mismatch: Expected axis has 87 elements, new values have 259 elements",schema_mismatch
+OverflowError: value 949 in column amount is out of range for the target type,data_quality
+UnicodeDecodeError: 'utf-8' codec can't decode byte in tenant_b/records input file,data_quality
+KeyError: 'email',schema_mismatch
+ValueError: Validation failed: 356 bad rows. First offender: {'age': 554}  (age out of range 0..120),data_quality
+KeyError: 'Column email referenced in transform step is missing from source tenant_c.patients',schema_mismatch
+"psycopg2.errors.UndefinedColumn: column ""amount"" does not exist
+LINE 1: SELECT amount FROM tenant_d.orders",schema_mismatch
+"PermissionError: permission denied for schema tenant_a to user ""tenant_admin""",auth_failure
+ValueError: Validation failed: 503 bad rows. First offender: {'fee': None},null_violation
+DataError: required column amount contains 197 null values but is declared required=true,null_violation
+DataError: required column cost contains 117 null values but is declared required=true,null_violation
+"psycopg2.errors.NotNullViolation: null value in column ""amount"" of relation ""tenant_a.invoices"" violates not-null constraint",null_violation
+ValueError: Validation failed: 299 bad rows. First offender: {'email': None},null_violation
+psycopg2.errors.QueryCanceled: canceling statement due to statement timeout,timeout
+"ValueError: Length mismatch: Expected axis has 348 elements, new values have 499 elements",schema_mismatch
+pandas.errors.MergeError: column tracking_id not found in DataFrame while renaming,schema_mismatch
+TimeoutError: task run_etl exceeded the 420s execution timeout and was killed,timeout
+"KeyError: ""['cost'] not found in axis""",schema_mismatch
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""postgres"" and accepting TCP/IP connections on port 5434?",connection_error
+"KeyError: ""None of [Index(['email'], dtype='object')] are in the [columns]""",schema_mismatch
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server 10.0.0.5:443,connection_error
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 390 — task exceeded 560 seconds",timeout
+"psycopg2.OperationalError: connection to server at ""db.internal"", port 8080 failed: Connection refused",connection_error
+"ValueError: Length mismatch: Expected axis has 461 elements, new values have 464 elements",schema_mismatch
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_b.invoices,auth_failure
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 515s",timeout
+ValueError: could not convert string to float: 'TBD' in column email,data_quality
+TokenExpiredError: the access token for tenant tenant_d expired at 357:00 and was rejected,auth_failure
+"psycopg2.errors.UndefinedColumn: column ""cost"" does not exist
+LINE 1: SELECT cost FROM tenant_c.patients",schema_mismatch
+ConnectionResetError: [Errno 104] Connection reset by peer while reading from redis,connection_error
+"psycopg2.errors.UndefinedColumn: column ""tracking_id"" does not exist
+LINE 1: SELECT tracking_id FROM tenant_d.patients",schema_mismatch
+ValueError: could not convert string to float: 'N/A',data_quality
+KeyError: 'age',schema_mismatch
+"PermissionError: permission denied for schema tenant_d to user ""airflow""",auth_failure
+"ValueError: Length mismatch: Expected axis has 417 elements, new values have 335 elements",schema_mismatch
+socket.timeout: timed out while waiting for postgres to respond after 353s,timeout
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_b.appointments,auth_failure
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 100s",timeout
+DataError: required column order_id contains 378 null values but is declared required=true,null_violation
+ValueError: Validation failed: 75 bad rows. First offender: {'age': 685}  (age out of range 0..120),data_quality
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server tenant-db:8080,connection_error
+"PermissionError: permission denied for schema public to user ""tenant_admin""",auth_failure
+TokenExpiredError: the access token for tenant tenant_c expired at 394:00 and was rejected,auth_failure
+ValueError: Validation failed: 157 bad rows. First offender: {'email': None},null_violation
+redis.exceptions.ConnectionError: Error 111 connecting to localhost:6379. Connection refused.,connection_error
+ValueError: Validation failed: 503 bad rows. First offender: {'order_id': None},null_violation
+UnicodeDecodeError: 'utf-8' codec can't decode byte in tenant_a/records input file,data_quality
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server 10.0.0.5:8080,connection_error
+UnicodeDecodeError: 'utf-8' codec can't decode byte in tenant_d/orders input file,data_quality
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server postgres:5434,connection_error
+ValueError: time data '--' does not match format '%Y-%m-%d',data_quality
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_b.records,auth_failure
+"psycopg2.errors.NotNullViolation: null value in column ""age"" of relation ""patients"" violates not-null constraint",null_violation
+ValueError: required field 'order_id' is null in 217 rows for tenant tenant_c,null_violation
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""localhost"" and accepting TCP/IP connections on port 8080?",connection_error
+requests.exceptions.HTTPError: 401 Client Error: Unauthorized for url: https://api.localhost/v1/extract,auth_failure
+"psycopg2.OperationalError: connection to server at ""localhost"", port 8080 failed: Connection refused",connection_error
+"psycopg2.OperationalError: connection to server at ""10.0.0.5"", port 443 failed: Connection refused",connection_error
+ValueError: could not convert string to float: 'TBD',data_quality
+KeyError: 'tracking_id',schema_mismatch
+redis.exceptions.ConnectionError: Error 111 connecting to tenant-db:6379. Connection refused.,connection_error
+"psycopg2.OperationalError: connection to server at ""redis"", port 5432 failed: Connection refused",connection_error
+socket.timeout: timed out while waiting for redis to respond after 244s,timeout
+redis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.,connection_error
+"psycopg2.OperationalError: connection to server at ""redis"", port 5434 failed: Connection refused",connection_error
+"KeyError: ""None of [Index(['amount'], dtype='object')] are in the [columns]""",schema_mismatch
+"psycopg2.errors.UndefinedColumn: column ""order_id"" does not exist
+LINE 1: SELECT order_id FROM tenant_a.orders",schema_mismatch
+"psycopg2.OperationalError: connection to server at ""db.internal"", port 5432 failed: Connection refused",connection_error
+HTTPError: 403 Forbidden — authentication token invalid or expired for user airflow,auth_failure
+"psycopg2.errors.NotNullViolation: null value in column ""email"" of relation ""tenant_c.invoices"" violates not-null constraint",null_violation
+"psycopg2.errors.NotNullViolation: null value in column ""patient_id"" of relation ""tenant_c.records"" violates not-null constraint",null_violation
+TimeoutError: task run_etl exceeded the 229s execution timeout and was killed,timeout
+TokenExpiredError: the access token for tenant tenant_c expired at 575:00 and was rejected,auth_failure
+TokenExpiredError: the access token for tenant tenant_d expired at 532:00 and was rejected,auth_failure
+"KeyError: ""['e-mail'] not found in axis""",schema_mismatch
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server db.internal:443,connection_error
+"KeyError: ""None of [Index(['tracking_id'], dtype='object')] are in the [columns]""",schema_mismatch
+"psycopg2.OperationalError: FATAL: password authentication failed for user ""etl_worker""",auth_failure
+DataError: required column patient_id contains 325 null values but is declared required=true,null_violation
+ValueError: Validation failed: 590 bad rows. First offender: {'age': 240}  (age out of range 0..120),data_quality
+KeyError: 'Column email referenced in transform step is missing from source tenant_d.records',schema_mismatch
+"ValueError: Length mismatch: Expected axis has 327 elements, new values have 84 elements",schema_mismatch
+"ValueError: Validation failed: 1 bad rows. First offender: {'tracking_id': None, 'cost': 10.0}",null_violation
+ConnectionResetError: [Errno 104] Connection reset by peer while reading from postgres,connection_error
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 429 fields in line 88, saw 878",data_quality
+DataError: required column cost contains 137 null values but is declared required=true,null_violation
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 353 fields in line 76, saw 481",data_quality
+psycopg2.OperationalError: connection reset by peer at host postgres,connection_error
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='postgres', port=5434): Read timed out. (read timeout=281)",timeout
+TimeoutError: task run_etl exceeded the 540s execution timeout and was killed,timeout
+psycopg2.errors.UndefinedColumn: column appointments.cost does not exist,schema_mismatch
+DataError: required column fee contains 228 null values but is declared required=true,null_violation
+ValueError: could not convert string to float: '--' in column amount,data_quality
+TokenExpiredError: the access token for tenant tenant_b expired at 363:00 and was rejected,auth_failure
+"psycopg2.errors.NotNullViolation: null value in column ""tracking_id"" of relation ""appointments"" violates not-null constraint",null_violation
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_c.invoices,auth_failure
+"psycopg2.errors.NotNullViolation: null value in column ""email"" of relation ""shipments"" violates not-null constraint",null_violation
+"PermissionError: permission denied for schema tenant_d to user ""etl_worker""",auth_failure
+ValueError: could not convert string to float: 'pending' in column age,data_quality
+ValueError: could not convert string to float: 'unknown',data_quality
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_d.patients,timeout
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""tenant-db"" and accepting TCP/IP connections on port 5432?",connection_error
+pandas.errors.MergeError: column fee not found in DataFrame while renaming,schema_mismatch
+TimeoutError: task run_etl exceeded the 351s execution timeout and was killed,timeout
+psycopg2.OperationalError: connection reset by peer at host 10.0.0.5,connection_error
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server 10.0.0.5:5434,connection_error
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 337 — task exceeded 254 seconds",timeout
+psycopg2.OperationalError: could not connect to server: Connection refused,connection_error
+ConnectionResetError: [Errno 104] Connection reset by peer while reading from db.internal,connection_error
+"KeyError: ""['fee'] not found in axis""",schema_mismatch
+ValueError: Validation failed: 296 bad rows. First offender: {'age': 916}  (age out of range 0..120),data_quality
+ValueError: could not convert string to float: 'null',data_quality
+"psycopg2.OperationalError: FATAL: role ""svc_tenant_b"" does not exist",auth_failure
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_d.records,timeout
+"PermissionError: permission denied for schema tenant_c to user ""tenant_admin""",auth_failure
+ValueError: Validation failed: 114 bad rows. First offender: {'age': 474}  (age out of range 0..120),data_quality
+ValueError: could not convert string to float: 'N/A' in column email,data_quality
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""db.internal"" and accepting TCP/IP connections on port 8080?",connection_error
+"ValueError: Length mismatch: Expected axis has 311 elements, new values have 408 elements",schema_mismatch
+OverflowError: value 321 in column tracking_id is out of range for the target type,data_quality
+ValueError: required field 'tracking_id' is null in 60 rows for tenant tenant_c,null_violation
+OverflowError: value 668 in column fee is out of range for the target type,data_quality
+psycopg2.errors.InsufficientPrivilege: permission denied for table public.invoices,auth_failure
+psycopg2.errors.UndefinedColumn: column patients.cost does not exist,schema_mismatch
+"psycopg2.errors.NotNullViolation: null value in column ""fee"" of relation ""tenant_d.patients"" violates not-null constraint",null_violation
+OverflowError: value 156 in column amount is out of range for the target type,data_quality
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_b.appointments,timeout
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='postgres', port=443): Read timed out. (read timeout=228)",timeout
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 276s",timeout
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_a.appointments,timeout
+ValueError: Validation failed: 517 bad rows. First offender: {'age': 535}  (age out of range 0..120),data_quality
+OverflowError: value 767 in column order_id is out of range for the target type,data_quality
+"psycopg2.errors.NotNullViolation: null value in column ""order_id"" of relation ""tenant_d.shipments"" violates not-null constraint",null_violation
+psycopg2.errors.UndefinedColumn: column records.order_id does not exist,schema_mismatch
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 87 fields in line 496, saw 248",data_quality
+"psycopg2.errors.NotNullViolation: null value in column ""order_id"" of relation ""tenant_a.records"" violates not-null constraint",null_violation
+"psycopg2.errors.NotNullViolation: null value in column ""order_id"" of relation ""shipments"" violates not-null constraint",null_violation
+"psycopg2.errors.NotNullViolation: null value in column ""email"" of relation ""tenant_d.records"" violates not-null constraint",null_violation
+psycopg2.errors.InsufficientPrivilege: permission denied for table public.records,auth_failure
+"OperationalError: could not translate host name ""redis"" to address: Name or service not known",connection_error
+psycopg2.errors.UndefinedColumn: column appointments.email does not exist,schema_mismatch
+"psycopg2.OperationalError: FATAL: password authentication failed for user ""svc_tenant_b""",auth_failure
+"PermissionError: permission denied for schema tenant_d to user ""tenant_admin""",auth_failure
+TokenExpiredError: the access token for tenant tenant_b expired at 338:00 and was rejected,auth_failure
+"psycopg2.errors.NotNullViolation: null value in column ""amount"" of relation ""appointments"" violates not-null constraint",null_violation
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server postgres:443,connection_error
+"ValueError: Length mismatch: Expected axis has 539 elements, new values have 211 elements",schema_mismatch
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 347 — task exceeded 310 seconds",timeout
+"PermissionError: permission denied for schema tenant_b to user ""svc_tenant_b""",auth_failure
+KeyError: 'amount',schema_mismatch
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_b.orders,auth_failure
+HTTPError: 403 Forbidden — authentication token invalid or expired for user tenant_admin,auth_failure
+ValueError: required field 'order_id' is null in 369 rows for tenant tenant_c,null_violation
+"psycopg2.OperationalError: FATAL: password authentication failed for user ""tenant_admin""",auth_failure
+socket.timeout: timed out while waiting for localhost to respond after 505s,timeout
+KeyError: 'Column cost referenced in transform step is missing from source tenant_a.appointments',schema_mismatch
+KeyError: 'fee',schema_mismatch
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_c.invoices,timeout
+"PermissionError: permission denied for schema tenant_a to user ""airflow""",auth_failure
+ValueError: time data 'n/a' does not match format '%Y-%m-%d',data_quality
+requests.exceptions.HTTPError: 401 Client Error: Unauthorized for url: https://api.10.0.0.5/v1/extract,auth_failure
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='db.internal', port=5432): Read timed out. (read timeout=344)",timeout
+"ValueError: Validation failed: 110 bad rows. First offender: {'patient_id': None, 'amount': 70.0}",null_violation
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='localhost', port=5434): Read timed out. (read timeout=376)",timeout
+"KeyError: ""['age'] not found in axis""",schema_mismatch
+ValueError: required field 'email' is null in 332 rows for tenant tenant_c,null_violation
+"IntegrityError: null value in column ""age"" violates not-null constraint
+DETAIL: Failing row contains (null).",null_violation
+ValueError: required field 'tracking_id' is null in 75 rows for tenant tenant_c,null_violation
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 103 fields in line 406, saw 967",data_quality
+KeyError: 'Column age referenced in transform step is missing from source public.orders',schema_mismatch
+psycopg2.OperationalError: connection reset by peer at host tenant-db,connection_error
+KeyError: 'Column cost referenced in transform step is missing from source tenant_b.orders',schema_mismatch
+"ValueError: Length mismatch: Expected axis has 460 elements, new values have 316 elements",schema_mismatch
+"KeyError: ""None of [Index(['fee'], dtype='object')] are in the [columns]""",schema_mismatch
+"psycopg2.OperationalError: FATAL: role ""airflow"" does not exist",auth_failure
+"KeyError: ""None of [Index(['cost'], dtype='object')] are in the [columns]""",schema_mismatch
+TimeoutError: task run_etl exceeded the 582s execution timeout and was killed,timeout
+redis.exceptions.ConnectionError: Error 111 connecting to db.internal:6379. Connection refused.,connection_error
+"psycopg2.OperationalError: server closed the connection unexpectedly
+	This probably means the server terminated abnormally",connection_error
+psycopg2.OperationalError: connection reset by peer at host redis,connection_error
+"psycopg2.errors.NotNullViolation: null value in column ""cost"" of relation ""patients"" violates not-null constraint",null_violation
+"psycopg2.errors.UndefinedColumn: column ""amount"" does not exist
+LINE 1: SELECT amount FROM public.appointments",schema_mismatch
+ValueError: invalid literal for int() with base 10: 'null',data_quality
+"psycopg2.errors.NotNullViolation: null value in column ""amount"" of relation ""records"" violates not-null constraint",null_violation
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""redis"" and accepting TCP/IP connections on port 443?",connection_error
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 456 fields in line 304, saw 693",data_quality
+psycopg2.extensions.QueryCanceledError: canceling statement due to statement timeout,timeout
+socket.timeout: timed out while waiting for db.internal to respond after 162s,timeout
+TokenExpiredError: the access token for tenant tenant_c expired at 330:00 and was rejected,auth_failure
+TokenExpiredError: the access token for tenant tenant_c expired at 149:00 and was rejected,auth_failure
+pandas.errors.MergeError: column order_id not found in DataFrame while renaming,schema_mismatch
+"ValueError: Validation failed: 81 bad rows. First offender: {'fee': None, 'amount': 473.0}",null_violation
+ValueError: invalid literal for int() with base 10: '--',data_quality
+KeyError: 'Column patient_id referenced in transform step is missing from source tenant_d.invoices',schema_mismatch
+OverflowError: value 475 in column order_id is out of range for the target type,data_quality
+"psycopg2.errors.NotNullViolation: null value in column ""fee"" of relation ""appointments"" violates not-null constraint",null_violation
+UnicodeDecodeError: 'utf-8' codec can't decode byte in public/records input file,data_quality
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='10.0.0.5', port=8080): Read timed out. (read timeout=279)",timeout
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 257 — task exceeded 200 seconds",timeout
+"PermissionError: permission denied for schema tenant_b to user ""tenant_admin""",auth_failure
+ValueError: Validation failed: 327 bad rows. First offender: {'cost': None},null_violation
+"ValueError: Validation failed: 583 bad rows. First offender: {'email': None, 'amount': 216.0}",null_violation
+HTTPError: 403 Forbidden — authentication token invalid or expired for user svc_tenant_b,auth_failure
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 23 — task exceeded 457 seconds",timeout
+psycopg2.errors.InsufficientPrivilege: permission denied for table public.orders,auth_failure
+"psycopg2.errors.UndefinedColumn: column ""order_id"" does not exist
+LINE 1: SELECT order_id FROM tenant_d.invoices",schema_mismatch
+psycopg2.OperationalError: connection reset by peer at host localhost,connection_error
+"psycopg2.OperationalError: connection to server at ""postgres"", port 8080 failed: Connection refused",connection_error
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 413s",timeout
+ValueError: Validation failed: 443 bad rows. First offender: {'order_id': None},null_violation
+TimeoutError: task run_etl exceeded the 368s execution timeout and was killed,timeout
+"psycopg2.errors.UndefinedColumn: column ""amount"" does not exist
+LINE 1: SELECT amount FROM tenant_b.shipments",schema_mismatch
+"IntegrityError: null value in column ""amount"" violates not-null constraint
+DETAIL: Failing row contains (null).",null_violation
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_c.shipments,auth_failure
+ValueError: could not convert string to float: 'N/A' in column patient_id,data_quality
+requests.exceptions.HTTPError: 401 Client Error: Unauthorized for url: https://api.tenant-db/v1/extract,auth_failure
+KeyError: 'order_id',schema_mismatch
+UnicodeDecodeError: 'utf-8' codec can't decode byte in tenant_a/invoices input file,data_quality
+HTTPError: 403 Forbidden — authentication token invalid or expired for user etl_worker,auth_failure
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 313 fields in line 83, saw 820",data_quality
+ValueError: invalid literal for int() with base 10: 'n/a',data_quality
+UnicodeDecodeError: 'utf-8' codec can't decode byte in tenant_b/shipments input file,data_quality
+TimeoutError: task run_etl exceeded the 195s execution timeout and was killed,timeout
+"psycopg2.errors.NotNullViolation: null value in column ""fee"" of relation ""tenant_b.patients"" violates not-null constraint",null_violation
+UnicodeDecodeError: 'utf-8' codec can't decode byte in tenant_a/shipments input file,data_quality
+pandas.errors.MergeError: column email not found in DataFrame while renaming,schema_mismatch
+DataError: required column age contains 556 null values but is declared required=true,null_violation
+"ValueError: Validation failed: 580 bad rows. First offender: {'patient_id': None, 'amount': 437.0}",null_violation
+ValueError: Validation failed: 592 bad rows. First offender: {'cost': None},null_violation
+ValueError: Validation failed: 467 bad rows. First offender: {'age': 270}  (age out of range 0..120),data_quality
+ValueError: invalid literal for int() with base 10: 'unknown',data_quality
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 122 — task exceeded 181 seconds",timeout
+ValueError: Validation failed: 422 bad rows. First offender: {'age': None},null_violation
+KeyError: 'Column amount referenced in transform step is missing from source tenant_a.patients',schema_mismatch
+socket.timeout: timed out while waiting for localhost to respond after 340s,timeout
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 282 — task exceeded 586 seconds",timeout
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""db.internal"" and accepting TCP/IP connections on port 5432?",connection_error
+"ValueError: Length mismatch: Expected axis has 550 elements, new values have 5 elements",schema_mismatch
+UnicodeDecodeError: 'utf-8' codec can't decode byte in tenant_b/appointments input file,data_quality
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='db.internal', port=5432): Read timed out. (read timeout=322)",timeout
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 406s",timeout
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_c.shipments,timeout
+"PermissionError: permission denied for schema tenant_b to user ""etl_worker""",auth_failure
+OverflowError: value 116 in column age is out of range for the target type,data_quality
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 492s",timeout
+socket.timeout: timed out while waiting for redis to respond after 549s,timeout
+"KeyError: ""None of [Index(['age'], dtype='object')] are in the [columns]""",schema_mismatch
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server localhost:443,connection_error
+TokenExpiredError: the access token for tenant tenant_d expired at 204:00 and was rejected,auth_failure
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server tenant-db:5434,connection_error
+"KeyError: ""None of [Index(['order_id'], dtype='object')] are in the [columns]""",schema_mismatch
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 467 fields in line 458, saw 907",data_quality
+"KeyError: ""['order_id'] not found in axis""",schema_mismatch
+"PermissionError: permission denied for schema tenant_d to user ""svc_tenant_b""",auth_failure
+psycopg2.errors.UndefinedColumn: column shipments.patient_id does not exist,schema_mismatch
+"psycopg2.OperationalError: FATAL: role ""tenant_admin"" does not exist",auth_failure
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""postgres"" and accepting TCP/IP connections on port 443?",connection_error
+ValueError: Validation failed: 38 bad rows. First offender: {'age': 244}  (age out of range 0..120),data_quality
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""tenant-db"" and accepting TCP/IP connections on port 8080?",connection_error
+KeyError: 'Column age referenced in transform step is missing from source tenant_a.shipments',schema_mismatch
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 463s",timeout
+DataError: required column order_id contains 220 null values but is declared required=true,null_violation
+"IntegrityError: null value in column ""fee"" violates not-null constraint
+DETAIL: Failing row contains (null).",null_violation
+"psycopg2.OperationalError: connection to server at ""db.internal"", port 5434 failed: Connection refused",connection_error
+"psycopg2.OperationalError: connection to server at ""localhost"", port 5434 failed: Connection refused",connection_error
+redis.exceptions.ConnectionError: Error 111 connecting to postgres:6379. Connection refused.,connection_error
+"psycopg2.errors.NotNullViolation: null value in column ""fee"" of relation ""records"" violates not-null constraint",null_violation
+"KeyError: ""['tracking_id'] not found in axis""",schema_mismatch
+TokenExpiredError: the access token for tenant tenant_c expired at 14:00 and was rejected,auth_failure
+TokenExpiredError: the access token for tenant tenant_c expired at 65:00 and was rejected,auth_failure
+TimeoutError: task run_etl exceeded the 470s execution timeout and was killed,timeout
+"ValueError: Length mismatch: Expected axis has 102 elements, new values have 430 elements",schema_mismatch
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""10.0.0.5"" and accepting TCP/IP connections on port 443?",connection_error
+TimeoutError: task run_etl exceeded the 256s execution timeout and was killed,timeout
+TokenExpiredError: the access token for tenant public expired at 315:00 and was rejected,auth_failure
+ValueError: Validation failed: 214 bad rows. First offender: {'age': 154}  (age out of range 0..120),data_quality
+ValueError: required field 'order_id' is null in 557 rows for tenant tenant_d,null_violation
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""10.0.0.5"" and accepting TCP/IP connections on port 8080?",connection_error
+ValueError: could not convert string to float: '?' in column amount,data_quality
+ValueError: Validation failed: 309 bad rows. First offender: {'amount': None},null_violation
+"psycopg2.OperationalError: FATAL: password authentication failed for user ""airflow""",auth_failure
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='postgres', port=443): Read timed out. (read timeout=319)",timeout
+"PermissionError: permission denied for schema public to user ""airflow""",auth_failure
+"ValueError: Validation failed: 3 bad rows. First offender: {'email': None, 'amount': 5.0}",null_violation
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_d.appointments,timeout
+ValueError: invalid literal for int() with base 10: 'TBD',data_quality
+KeyError: 'Column patient_id referenced in transform step is missing from source tenant_b.records',schema_mismatch
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 203 — task exceeded 365 seconds",timeout
+ValueError: could not convert string to float: '?',data_quality
+TimeoutError: task run_etl exceeded the 356s execution timeout and was killed,timeout
+"IntegrityError: null value in column ""order_id"" violates not-null constraint
+DETAIL: Failing row contains (null).",null_violation
+KeyError: 'Column email referenced in transform step is missing from source tenant_a.shipments',schema_mismatch
+"PermissionError: permission denied for schema tenant_a to user ""etl_worker""",auth_failure
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 262 — task exceeded 467 seconds",timeout
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server redis:5434,connection_error
+"OperationalError: could not translate host name ""tenant-db"" to address: Name or service not known",connection_error
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""redis"" and accepting TCP/IP connections on port 5432?",connection_error
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 321s",timeout
+ValueError: required field 'email' is null in 162 rows for tenant tenant_d,null_violation
+ValueError: could not convert string to float: 'null' in column fee,data_quality
+ConnectionResetError: [Errno 104] Connection reset by peer while reading from tenant-db,connection_error
+"psycopg2.OperationalError: FATAL: role ""etl_worker"" does not exist",auth_failure
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 225s",timeout
+TimeoutError: task run_etl exceeded the 29s execution timeout and was killed,timeout
+requests.exceptions.HTTPError: 401 Client Error: Unauthorized for url: https://api.redis/v1/extract,auth_failure
+ValueError: Validation failed: 184 bad rows. First offender: {'patient_id': None},null_violation
+ValueError: invalid literal for int() with base 10: 'pending',data_quality
+"psycopg2.errors.UndefinedColumn: column ""age"" does not exist
+LINE 1: SELECT age FROM public.shipments",schema_mismatch
+ConnectionResetError: [Errno 104] Connection reset by peer while reading from 10.0.0.5,connection_error
+pandas.errors.MergeError: column age not found in DataFrame while renaming,schema_mismatch
+"ValueError: Length mismatch: Expected axis has 64 elements, new values have 362 elements",schema_mismatch
+psycopg2.OperationalError: server closed the connection unexpectedly,connection_error
+"OperationalError: could not translate host name ""10.0.0.5"" to address: Name or service not known",connection_error
+TokenExpiredError: the access token for tenant tenant_c expired at 375:00 and was rejected,auth_failure
+"psycopg2.OperationalError: connection to server at ""10.0.0.5"", port 8080 failed: Connection refused",connection_error
+"psycopg2.errors.NotNullViolation: null value in column ""cost"" of relation ""records"" violates not-null constraint",null_violation
+"psycopg2.OperationalError: connection to server at ""tenant-db"", port 5434 failed: Connection refused",connection_error
+ValueError: could not convert string to float: 'null' in column email,data_quality
+TokenExpiredError: the access token for tenant tenant_b expired at 190:00 and was rejected,auth_failure
+socket.timeout: timed out while waiting for postgres to respond after 71s,timeout
+openai.AuthenticationError: Error code: 401 - Incorrect API key provided,auth_failure
+OverflowError: value 290 in column order_id is out of range for the target type,data_quality
+TimeoutError: task run_etl exceeded the 310s execution timeout and was killed,timeout
+"psycopg2.errors.NotNullViolation: null value in column ""fee"" of relation ""tenant_a.shipments"" violates not-null constraint",null_violation
+"requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='postgres', port=5434): Read timed out. (read timeout=317)",timeout
+requests.exceptions.HTTPError: 401 Client Error: Unauthorized for url: https://api.postgres/v1/extract,auth_failure
+ValueError: Validation failed: 449 bad rows. First offender: {'age': 294}  (age out of range 0..120),data_quality
+TimeoutError: task run_etl exceeded the 44s execution timeout and was killed,timeout
+OverflowError: value 254 in column amount is out of range for the target type,data_quality
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 399 fields in line 33, saw 911",data_quality
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_a.records,auth_failure
+psycopg2.OperationalError: canceling statement due to statement timeout on tenant_a.records,timeout
+DataError: required column tracking_id contains 532 null values but is declared required=true,null_violation
+DataError: required column amount contains 541 null values but is declared required=true,null_violation
+"psycopg2.OperationalError: connection to server at ""tenant-db"", port 443 failed: Connection refused",connection_error
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 150 — task exceeded 206 seconds",timeout
+"ValueError: Validation failed: 144 bad rows. First offender: {'age': None, 'amount': 96.0}",null_violation
+TokenExpiredError: the access token for tenant tenant_a expired at 483:00 and was rejected,auth_failure
+"TimeoutError: connection pool exhausted, timed out waiting for a slot after 501s",timeout
+KeyError: 'cost',schema_mismatch
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""postgres"" and accepting TCP/IP connections on port 8080?",connection_error
+ValueError: could not convert string to float: 'n/a',data_quality
+"psycopg2.OperationalError: connection to server at ""localhost"", port 443 failed: Connection refused",connection_error
+"KeyError: ""['patient_id'] not found in axis""",schema_mismatch
+"ValueError: Validation failed: 440 bad rows. First offender: {'amount': None, 'amount': 162.0}",null_violation
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server redis:8080,connection_error
+socket.timeout: timed out while waiting for 10.0.0.5 to respond after 530s,timeout
+psycopg2.errors.UndefinedColumn: column appointments.patient_id does not exist,schema_mismatch
+"PermissionError: permission denied for schema public to user ""etl_worker""",auth_failure
+"psycopg2.OperationalError: connection to server at ""tenant-db"", port 8080 failed: Connection refused",connection_error
+ValueError: Validation failed: 569 bad rows. First offender: {'age': 941}  (age out of range 0..120),data_quality
+TimeoutError: task run_etl exceeded the 573s execution timeout and was killed,timeout
+socket.timeout: timed out while waiting for 10.0.0.5 to respond after 171s,timeout
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""db.internal"" and accepting TCP/IP connections on port 443?",connection_error
+"PermissionError: permission denied for schema tenant_b to user ""airflow""",auth_failure
+psycopg2.errors.UndefinedColumn: column orders.age does not exist,schema_mismatch
+socket.timeout: timed out while waiting for localhost to respond after 493s,timeout
+"psycopg2.errors.NotNullViolation: null value in column ""age"" of relation ""public.patients"" violates not-null constraint",null_violation
+TokenExpiredError: the access token for tenant tenant_b expired at 591:00 and was rejected,auth_failure
+"pandas.errors.ParserError: Error tokenizing data. C error: Expected 120 fields in line 22, saw 424",data_quality
+"psycopg2.errors.UndefinedColumn: column ""age"" does not exist
+LINE 1: SELECT age FROM tenant_d.patients",schema_mismatch
+TokenExpiredError: the access token for tenant tenant_d expired at 407:00 and was rejected,auth_failure
+OverflowError: value 323 in column order_id is out of range for the target type,data_quality
+"PermissionError: permission denied for schema tenant_c to user ""airflow""",auth_failure
+TimeoutError: task run_etl exceeded the 442s execution timeout and was killed,timeout
+redis.exceptions.ConnectionError: Error 111 connecting to 10.0.0.5:6379. Connection refused.,connection_error
+ValueError: time data '?' does not match format '%Y-%m-%d',data_quality
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""10.0.0.5"" and accepting TCP/IP connections on port 5434?",connection_error
+"psycopg2.errors.NotNullViolation: null value in column ""order_id"" of relation ""tenant_b.shipments"" violates not-null constraint",null_violation
+"ValueError: Validation failed: 321 bad rows. First offender: {'patient_id': None, 'amount': 61.0}",null_violation
+ValueError: Validation failed: 285 bad rows. First offender: {'age': 123}  (age out of range 0..120),data_quality
+ValueError: required field 'amount' is null in 202 rows for tenant tenant_b,null_violation
+"ValueError: Validation failed: 333 bad rows. First offender: {'amount': None, 'amount': 443.0}",null_violation
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server postgres:5432,connection_error
+ConnectionResetError: [Errno 104] Connection reset by peer while reading from localhost,connection_error
+TokenExpiredError: the access token for tenant public expired at 581:00 and was rejected,auth_failure
+socket.timeout: timed out while waiting for redis to respond after 23s,timeout
+socket.timeout: timed out while waiting for 10.0.0.5 to respond after 425s,timeout
+"psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host ""localhost"" and accepting TCP/IP connections on port 5432?",connection_error
+"PermissionError: permission denied for schema public to user ""svc_tenant_b""",auth_failure
+ValueError: Validation failed: 566 bad rows. First offender: {'email': None},null_violation
+socket.timeout: timed out while waiting for postgres to respond after 255s,timeout
+ValueError: required field 'cost' is null in 394 rows for tenant tenant_d,null_violation
+ValueError: Validation failed: 56 bad rows. First offender: {'age': 472}  (age out of range 0..120),data_quality
+TokenExpiredError: the access token for tenant tenant_d expired at 90:00 and was rejected,auth_failure
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_a.orders,auth_failure
+psycopg2.OperationalError: canceling statement due to statement timeout on public.invoices,timeout
+TokenExpiredError: the access token for tenant tenant_b expired at 103:00 and was rejected,auth_failure
+DataError: required column tracking_id contains 246 null values but is declared required=true,null_violation
+"ValueError: Length mismatch: Expected axis has 286 elements, new values have 286 elements",schema_mismatch
+"ValueError: Validation failed: 47 bad rows. First offender: {'cost': None, 'amount': 289.0}",null_violation
+ValueError: could not convert string to float: '--',data_quality
+"ValueError: Length mismatch: Expected axis has 491 elements, new values have 324 elements",schema_mismatch
+ValueError: time data 'unknown' does not match format '%Y-%m-%d',data_quality
+KeyError: 'Column email referenced in transform step is missing from source tenant_c.shipments',schema_mismatch
+psycopg2.errors.InsufficientPrivilege: permission denied for table tenant_c.orders,auth_failure
+"airflow.exceptions.AirflowTaskTimeout: Timeout, PID: 414 — task exceeded 344 seconds",timeout
+KeyError: 'patient_id',schema_mismatch
+ValueError: time data 'pending' does not match format '%Y-%m-%d',data_quality
+"OperationalError: could not translate host name ""localhost"" to address: Name or service not known",connection_error
+"IntegrityError: null value in column ""cost"" violates not-null constraint
+DETAIL: Failing row contains (null).",null_violation
+"psycopg2.OperationalError: connection to server at ""postgres"", port 5432 failed: Connection refused",connection_error
+"ValueError: Length mismatch: Expected axis has 286 elements, new values have 128 elements",schema_mismatch
+socket.timeout: timed out while waiting for tenant-db to respond after 414s,timeout
+OverflowError: value 452 in column tracking_id is out of range for the target type,data_quality
+psycopg2.errors.UndefinedColumn: column invoices.cost does not exist,schema_mismatch
