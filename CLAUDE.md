@@ -103,7 +103,7 @@ Detail + Definition-of-Done for each is in `docs/architecture.md §11` and the t
 - [x] **Phase 3** — Dynamic DAG factory + per-tenant pools/schemas/connections; `test_isolation.py` green
 - [x] **Phase 4** — Synthetic data + concurrency; `meta.pipeline_runs` shows ≥ 50K rows/day (measured: 55,010/day, max 3 concurrent)
 - [x] **Phase 5** — Error dataset + classifier; `test_classifier.py` asserts ≥ 0.85 (399-row dataset, held-out accuracy 1.00)
-- [ ] **Phase 6** — Agentic layer (callback → classify → diagnose → validate → route); broken run yields a persisted, validated fix_proposal
+- [x] **Phase 6** — Agentic layer (callback → classify → diagnose → validate → route); broken run yields a persisted, validated fix_proposal; auto-apply + escalate both proven; provider-import guard green
 - [ ] **Phase 7** — Metrics/MTTR + README + demo polish
 
 **When unsure about a design choice, follow `docs/architecture.md`; if it's silent, prefer the option that best preserves the invariants above.**

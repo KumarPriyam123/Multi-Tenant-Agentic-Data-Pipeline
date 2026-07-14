@@ -14,3 +14,6 @@ build/
 
 # Synthetic/generated tenant data + quarantine (regenerate with scripts/gen_synthetic_data.py)
 data/
+
+# Versioned config snapshots written by the agent auto-apply path (reversible history)
+tenants/.versions/

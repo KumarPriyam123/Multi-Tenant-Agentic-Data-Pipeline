@@ -14,12 +14,17 @@ from typing import Any
 def apply_merge_patch(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     """Return a new dict with patch merged into base (RFC 7396).
 
-    A null value in patch means 'delete this key from base'.
+    Recursive: when both sides hold an object at a key, they merge deeply (so a
+    patch touching pipeline.transform does not clobber pipeline.load). A null
+    value in patch deletes the key. Non-object values (including lists) replace
+    wholesale, per the RFC.
     """
     result = dict(base)
     for key, value in patch.items():
         if value is None:
             result.pop(key, None)
+        elif isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = apply_merge_patch(result[key], value)
         else:
             result[key] = value
     return result

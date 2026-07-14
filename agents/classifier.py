@@ -23,16 +23,28 @@ def _load() -> Any:
     return _model
 
 
-def classify(diag_ctx: dict[str, Any]) -> str:
-    """Return the predicted error category for a failure context.
+def _text(diag_ctx: dict[str, Any]) -> str:
+    return f"{diag_ctx.get('exception', '')}\n{diag_ctx.get('log_excerpt', '')}".strip()
 
-    Falls back to a safe default if the model is missing so the agent loop never
-    crashes on a cold environment.
+
+def classify(diag_ctx: dict[str, Any]) -> tuple[str, float]:
+    """Return (predicted_category, confidence) for a failure context.
+
+    Confidence is the model's max class probability. Falls back to a safe
+    default with 0.0 confidence if the model is missing, so the agent loop
+    never crashes on a cold environment.
     """
-    text = f"{diag_ctx.get('exception', '')}\n{diag_ctx.get('log_excerpt', '')}".strip()
+    text = _text(diag_ctx)
     if not text:
-        return _UNKNOWN
+        return _UNKNOWN, 0.0
     try:
-        return str(_load().predict([text])[0])
+        model = _load()
+        category = str(model.predict([text])[0])
+        try:
+            proba = model.predict_proba([text])[0]
+            confidence = float(max(proba))
+        except Exception:
+            confidence = 0.0
+        return category, confidence
     except Exception:
-        return _UNKNOWN
+        return _UNKNOWN, 0.0

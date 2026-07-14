@@ -1,29 +1,52 @@
-"""Single entry-point for all LLM calls.
+"""Provider-agnostic LLM client (architecture.md Appendix C).
 
-Selects provider (groq/openai) from LLM_PROVIDER env var.
-No other module may import openai or groq directly.
-Populated fully in Phase 6.
+This is the ONLY module in the project permitted to import `openai` or `groq`.
+The provider is chosen at runtime by the LLM_PROVIDER env var ("groq" | "openai").
+Imports are lazy (inside each branch) so neither SDK is required unless used.
+
+The caller passes a system + user prompt and gets back the raw string content;
+parsing/validation of that (untrusted) content happens downstream in the
+diagnoser and validator — never here, and never via eval.
 """
 from __future__ import annotations
 
-import json
 import os
-from typing import Any
 
 
-def chat(prompt: str, system: str = "") -> dict[str, Any]:
-    """Call the configured LLM and return parsed JSON response."""
+def chat(system: str, user: str, temperature: float = 0.2) -> str:
+    """Send system+user messages to the configured provider; return raw text."""
     provider = os.environ.get("LLM_PROVIDER", "groq").lower()
-    if provider == "groq":
-        return _call_groq(prompt, system)
+    msgs = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user},
+    ]
     if provider == "openai":
-        return _call_openai(prompt, system)
+        return _chat_openai(msgs, temperature)
+    if provider == "groq":
+        return _chat_groq(msgs, temperature)
     raise ValueError(f"Unknown LLM_PROVIDER: {provider!r}")
 
 
-def _call_groq(prompt: str, system: str) -> dict[str, Any]:
-    raise NotImplementedError("Phase 6")
+def _chat_openai(msgs: list[dict[str, str]], temperature: float) -> str:
+    from openai import OpenAI  # noqa: PLC0415
+
+    client = OpenAI()  # OPENAI_API_KEY from env
+    resp = client.chat.completions.create(
+        model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+        messages=msgs,
+        temperature=temperature,
+        response_format={"type": "json_object"},
+    )
+    return resp.choices[0].message.content or ""
 
 
-def _call_openai(prompt: str, system: str) -> dict[str, Any]:
-    raise NotImplementedError("Phase 6")
+def _chat_groq(msgs: list[dict[str, str]], temperature: float) -> str:
+    from groq import Groq  # noqa: PLC0415
+
+    client = Groq()  # GROQ_API_KEY from env
+    resp = client.chat.completions.create(
+        model=os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        messages=msgs,
+        temperature=temperature,
+    )
+    return resp.choices[0].message.content or ""

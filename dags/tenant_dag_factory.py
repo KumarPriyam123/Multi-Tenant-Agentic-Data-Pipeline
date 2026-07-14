@@ -23,15 +23,15 @@ _TENANTS_DIR = Path(os.environ.get("AIRFLOW_HOME", "/opt/airflow")) / "tenants"
 
 
 # ---------------------------------------------------------------------------
-# Failure callback placeholder (real agent wired in Phase 6)
+# Failure callback → agentic layer (Phase 6)
+# Lazy import keeps sklearn/agent deps out of DAG-file parsing; the agent is
+# only loaded when a task actually fails.
 # ---------------------------------------------------------------------------
 
-def _on_failure_placeholder(context: dict[str, Any]) -> None:
-    ti = context["task_instance"]
-    print(
-        f"[FAILURE] dag={ti.dag_id} task={ti.task_id} "
-        f"exception={context.get('exception')}"
-    )
+def _on_failure_agent(context: dict[str, Any]) -> None:
+    from agents.callbacks import on_failure_agent  # noqa: PLC0415
+
+    on_failure_agent(context)
 
 
 # ---------------------------------------------------------------------------
@@ -132,9 +132,9 @@ def _build_dag(cfg: dict[str, Any], config_path: str) -> DAG:
         max_active_runs=res["max_active_runs"],
         default_args={
             "retries": 2,
-            "on_failure_callback": _on_failure_placeholder,
+            "on_failure_callback": _on_failure_agent,
         },
-        tags=[tid, "etl", "phase3"],
+        tags=[tid, "etl"],
     )
 
     with dag:
