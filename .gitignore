@@ -11,3 +11,6 @@ build/
 .mypy_cache/
 *.log
 .venv/
+
+# Synthetic/generated tenant data + quarantine (regenerate with scripts/gen_synthetic_data.py)
+data/

@@ -106,7 +106,11 @@ def _run_etl_task(config_path: str, tenant_id: str, **context: Any) -> dict:
         input_path.parent.mkdir(parents=True, exist_ok=True)
         _seed_csv(tenant_id, input_path)
 
-    run_ctx = {"ds": ds, "run_id": context.get("run_id", "manual")}
+    run_ctx = {
+        "ds": ds,
+        "run_id": context.get("run_id", "manual"),
+        "dag_run_id": context.get("run_id", "manual"),  # → meta.pipeline_runs.dag_run_id
+    }
     metrics = ETLEngine(cfg, run_ctx=run_ctx).run()
     print(f"[{tenant_id}] {ds} → metrics={metrics}")
     return metrics

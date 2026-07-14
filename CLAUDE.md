@@ -75,11 +75,16 @@ docs/architecture.md    ← full design document (source of truth for details)
 
 ```bash
 docker-compose up -d                         # bring up postgres + redis + airflow
+docker-compose up -d --scale airflow-worker=3 # run tenants in parallel across 3 Celery workers
 docker-compose down -v                       # tear everything down (incl. volumes)
 pytest -q                                     # full test suite
 pytest tests/test_isolation.py -q             # chaos/isolation proof (fail one tenant, others survive)
+pytest tests/test_throughput.py -q            # per-run metrics + concurrent throughput mechanism
 pytest tests/test_classifier.py -q            # asserts held-out accuracy >= 0.85
-python scripts/gen_synthetic_data.py --days 1 # Faker data sized to exceed 50K rows/day
+python scripts/gen_synthetic_data.py --days 1 # Faker data sized to exceed 50K rows/day (20k/15k/20k)
+python scripts/init_meta_db.py                # apply meta.* schema to a live DB (idempotent)
+python scripts/run_simulated_day.py           # generate + run all tenants concurrently, print throughput
+python scripts/report_throughput.py           # SUM(rows_loaded) over last day from meta.pipeline_runs
 python scripts/onboard_tenant.py <tenant_id>  # validate config + create schema/connection (idempotent)
 python ml/make_dataset.py && python ml/train.py  # build + evaluate the error classifier
 ```
@@ -96,7 +101,7 @@ Detail + Definition-of-Done for each is in `docs/architecture.md §11` and the t
 - [x] **Phase 1** — ETL engine standalone (registry transforms), runs a config CLI→Postgres, no Airflow
 - [x] **Phase 2** — Airflow up; one hand-wired DAG runs the engine on a schedule
 - [x] **Phase 3** — Dynamic DAG factory + per-tenant pools/schemas/connections; `test_isolation.py` green
-- [ ] **Phase 4** — Synthetic data + concurrency; `meta.pipeline_runs` shows ≥ 50K rows/day
+- [x] **Phase 4** — Synthetic data + concurrency; `meta.pipeline_runs` shows ≥ 50K rows/day (measured: 55,010/day, max 3 concurrent)
 - [ ] **Phase 5** — Error dataset + classifier; `test_classifier.py` asserts ≥ 0.85
 - [ ] **Phase 6** — Agentic layer (callback → classify → diagnose → validate → route); broken run yields a persisted, validated fix_proposal
 - [ ] **Phase 7** — Metrics/MTTR + README + demo polish
