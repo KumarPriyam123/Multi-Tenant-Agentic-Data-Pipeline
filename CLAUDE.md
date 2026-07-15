@@ -85,6 +85,9 @@ python scripts/gen_synthetic_data.py --days 1 # Faker data sized to exceed 50K r
 python scripts/init_meta_db.py                # apply meta.* schema to a live DB (idempotent)
 python scripts/run_simulated_day.py           # generate + run all tenants concurrently, print throughput
 python scripts/report_throughput.py           # SUM(rows_loaded) over last day from meta.pipeline_runs
+python scripts/rollup_metrics.py               # nightly rollup → meta.daily_metrics (per-tenant + _ALL_)
+python scripts/mttr_report.py                  # manual baseline vs agent-assisted MTTR (% reduction)
+python scripts/demo.py                         # 60-90s demo: happy → break → agent auto-fix → isolation
 python scripts/onboard_tenant.py <tenant_id>  # validate config + create schema/connection (idempotent)
 python ml/make_dataset.py && python ml/train.py  # build + evaluate the error classifier
 ```
@@ -104,6 +107,6 @@ Detail + Definition-of-Done for each is in `docs/architecture.md §11` and the t
 - [x] **Phase 4** — Synthetic data + concurrency; `meta.pipeline_runs` shows ≥ 50K rows/day (measured: 55,010/day, max 3 concurrent)
 - [x] **Phase 5** — Error dataset + classifier; `test_classifier.py` asserts ≥ 0.85 (399-row dataset, held-out accuracy 1.00)
 - [x] **Phase 6** — Agentic layer (callback → classify → diagnose → validate → route); broken run yields a persisted, validated fix_proposal; auto-apply + escalate both proven; provider-import guard green
-- [ ] **Phase 7** — Metrics/MTTR + README + demo polish
+- [x] **Phase 7** — Metrics/MTTR + README + demo polish (meta.daily_metrics rollup + DAG; mttr_report; README; scripts/demo.py)
 
 **When unsure about a design choice, follow `docs/architecture.md`; if it's silent, prefer the option that best preserves the invariants above.**
