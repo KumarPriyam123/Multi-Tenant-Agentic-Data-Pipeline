@@ -49,7 +49,9 @@ cp .env.example .env            # add GROQ_API_KEY or OPENAI_API_KEY for live di
 docker-compose up -d            # postgres + redis + airflow (scheduler/web/worker)
 ```
 
-Airflow UI: http://localhost:8080 (admin / admin). Run tenants in parallel across workers:
+Airflow UI: http://localhost:8080 (admin / admin). If 8080 is taken on your machine:
+`AIRFLOW_WEB_PORT=8090 docker-compose up -d` and `AIRFLOW_API_URL=http://localhost:8090/api/v1`
+for the scripts. Run tenants in parallel across workers:
 
 ```bash
 docker-compose up -d --scale airflow-worker=3
@@ -71,11 +73,24 @@ python scripts/demo.py                      # 4-beat: happy → break → agent 
 ```bash
 cp tenants/tenant_a.json tenants/tenant_d.json     # 1. copy
 # 2. edit id, source path, transform ops, load target
-python scripts/onboard_tenant.py tenant_d          # 3. validate + create schema/pool/connection (idempotent)
+python scripts/onboard_tenant.py tenant_d          # 3. validate + dry-run + schema/registry/pool/connection (idempotent)
 # 4. Airflow auto-discovers the new config → DAG `pipeline_tenant_d` appears
 ```
 
-Onboarding is fast *because* step 3 JSON-Schema-validates and dry-runs before anything ships.
+Onboarding is fast *because* step 3 fails fast before anything ships: JSON Schema,
+**tenant scope** (pool `tenant_d_pool`, connection `tenant_d_db`, table `tenant_d.*`,
+paths under `/data/tenant_d/`, no inline credentials), file name == `tenant_id`, then a
+sandbox dry-run on a sample (`--sample x.csv`, else newest `$DATA_DIR/tenant_d/input/*.csv`).
+The DAG factory applies the same gate on every parse: a broken tenant file is logged and
+skipped, never taking the other tenants' DAGs down with it.
+
+Timed proof (§12.3): `pytest tests/test_onboarding_time.py -q` (engine path, ~1 s) and the
+literal version against the live stack — config drop → first successful DAG run, measured
+~32 s against a 300 s budget:
+
+```bash
+ONBOARDING_LIVE_AIRFLOW=1 pytest tests/test_onboarding_time.py -q -s
+```
 
 ---
 
@@ -102,7 +117,9 @@ pytest tests/test_etl_engine.py -q     # engine + transforms + validators + load
 pytest tests/test_isolation.py -q      # chaos: fail one tenant, others survive, no leakage
 pytest tests/test_throughput.py -q     # per-run metrics + concurrent throughput mechanism
 pytest tests/test_classifier.py -q     # held-out classifier accuracy ≥ 0.85
-pytest tests/test_agent.py -q          # diagnose→validate→route; auto-apply/escalate; provider-import guard
+pytest tests/test_agent.py -q          # diagnose→validate→route; auto-apply/escalate; loop cap; provider-import guard
+pytest tests/test_config_scope.py -q   # tenant scope, agent patch surface, broken-file containment, loader guards
+pytest tests/test_onboarding_time.py -q  # timed onboarding (< 5 min) + fail-fast on bad configs
 ```
 
 Postgres-backed tests skip automatically when no DB is reachable. Build the classifier first:
@@ -118,6 +135,10 @@ python ml/make_dataset.py && python ml/train.py    # → ml/error_model.pkl + ar
 - **`agents/llm.py` is the only module that imports `openai`/`groq`** (a test enforces this).
 - The agent can **only** emit a JSON-Merge-Patch. LLM output is parsed defensively
   (strip fences, `json.loads` in try/except, **never `eval`**).
+- A patch may only touch `pipeline.transform`, `pipeline.validate` or
+  `pipeline.extract.options`. Anything naming `tenant_id`, `resources`, `auto_fix`,
+  `schedule` or a load/extract target is refused outright — the agent can't redirect
+  writes to another tenant or widen its own permissions (`config/scope.py`).
 - Every patch must pass **JSON-Schema validation + a sandbox dry-run** on a small sample
   before it is eligible. The dry-run reuses the real engine with source/sink rewired to
   temp files (no DB, no meta writes).
@@ -125,6 +146,15 @@ python ml/make_dataset.py && python ml/train.py    # → ml/error_model.pkl + ar
   tenant opted-in ∧ type allow-listed ∧ confidence ≥ floor); otherwise **escalate**.
 - Auto-applied changes are **versioned and reversible**; the run is re-triggered, never
   silently mutated. Log text is treated as untrusted (prompt-injection aware).
+- **Loop cap:** each re-trigger carries `auto_fix_attempt` in `dag_run.conf`; after
+  `auto_fix.max_attempts` (default 3) chained auto-fix runs fail, the next proposal escalates.
+
+## Isolation enforcement
+
+Checked at load time (`config/loader.py` + `config/scope.py`) **and** again in the loader
+as defense-in-depth: a Postgres load can only target `<tenant_id>.*`, and rows tagged with
+another tenant's `tenant_id` abort the load. Quarantine files go to
+`$DATA_DIR/<tenant_id>/quarantine` (`/data/...` in containers).
 
 ---
 
@@ -134,7 +164,7 @@ python ml/make_dataset.py && python ml/train.py    # → ml/error_model.pkl + ar
 |-------|--------------|-------|
 | Multi-tenant pipeline, tenant-level isolation, 50K+ records/day | `etl_engine/`, `dags/tenant_dag_factory.py`, isolation model | `scripts/report_throughput.py` (measured 55K/day); `tests/test_throughput.py` |
 | Concurrent execution via Airflow, zero cross-tenant interference | Celery executor, per-tenant pools/schemas | `tests/test_isolation.py` (fail B, A/C unaffected, no leakage) |
-| Onboarding < 5 min, plug-and-play JSON | `config/schema.py`, registry transforms | `scripts/onboard_tenant.py` (validate + dry-run before live) |
+| Onboarding < 5 min, plug-and-play JSON | `config/loader.py`, `config/scope.py`, registry transforms | `tests/test_onboarding_time.py` (timed; live Airflow: ~32 s to first successful run) |
 | Automated log analysis + LLM debug suggestions | `agents/callbacks.py`, `agents/diagnoser.py` | persisted `meta.fix_proposals` from a broken run (`tests/test_agent.py`) |
 | Error-classification model at 85%+ accuracy | `ml/train.py`, `agents/classifier.py` | `tests/test_classifier.py` (held-out ≥ 0.85) |
 | ~40% less manual debugging (MTTR) | `agents/` safe-exec, `meta.*` | `scripts/mttr_report.py` (baseline vs agent-assisted) |
@@ -145,13 +175,14 @@ python ml/make_dataset.py && python ml/train.py    # → ml/error_model.pkl + ar
 
 ```
 tenants/*.json        entire onboarding surface (one file per tenant)
-config/               schema.py (JSON Schema), patch.py (merge-patch + versioning)
+config/               schema.py (JSON Schema), scope.py (tenant scope + agent patch surface),
+                      loader.py (load-time gate), patch.py (merge-patch + versioning)
 etl_engine/           Airflow-independent engine, extractors, transformers, validators, loaders, metrics
 dags/                 tenant_dag_factory.py (one DAG/tenant), metrics_rollup_dag.py
 agents/               callbacks, classifier, diagnoser, validator, router, sandbox, llm, store
 ml/                   make_dataset.py, train.py, error_model.pkl
 scripts/              gen_synthetic_data, run_simulated_day, report_throughput, rollup_metrics, mttr_report, onboard_tenant, demo
-tests/                engine, isolation, throughput, classifier, agent
+tests/                engine, isolation, throughput, classifier, agent, config scope, onboarding time
 docs/architecture.md  full design document
 ```
 

@@ -1,6 +1,11 @@
 """Data loaders — write DataFrames to tenant-scoped destinations.
 
-Invariant: every row loaded to Postgres carries a tenant_id column (defense-in-depth).
+Invariants enforced here as defense-in-depth (config/scope.py checks the same
+rules at load time; these guards hold even if a bad config slips past):
+  - a Postgres load may only target the tenant's own schema (<tenant_id>.<table>),
+  - every loaded row carries tenant_id == the running tenant; rows tagged for a
+    different tenant abort the load instead of being written,
+  - quarantine files live under $DATA_DIR/<tenant_id>/quarantine.
 No Airflow imports allowed here.
 """
 from __future__ import annotations
@@ -37,9 +42,18 @@ def load(df: pd.DataFrame, dest_config: dict[str, Any], tenant_id: str) -> None:
         raise NotImplementedError(f"Loader type not implemented: {dest_type!r}")
 
 
+class TenantScopeError(PermissionError):
+    """A load tried to write outside the running tenant's scope."""
+
+
+def _data_root() -> Path:
+    """Storage root shared with scripts/gen_synthetic_data.py ($DATA_DIR)."""
+    return Path(os.environ.get("DATA_DIR", "data"))
+
+
 def quarantine(bad: pd.DataFrame, tenant_id: str, run_ctx: dict[str, Any]) -> None:
     """Write bad rows to a per-tenant quarantine CSV for inspection."""
-    out_dir = Path(f"data/{tenant_id}/quarantine")
+    out_dir = _data_root() / tenant_id / "quarantine"
     out_dir.mkdir(parents=True, exist_ok=True)
     run_id = run_ctx.get("run_id", "unknown")
     path = out_dir / f"quarantine_{run_id}.csv"
@@ -73,11 +87,23 @@ def _load_postgres(df: pd.DataFrame, cfg: dict[str, Any], tenant_id: str) -> Non
     table = cfg["table"]  # expected format: "schema.table"
     mode = cfg.get("mode", "append")
 
+    schema, tname = table.split(".", 1) if "." in table else ("public", table)
+    if schema != tenant_id:
+        raise TenantScopeError(
+            f"tenant {tenant_id!r} may only load into schema {tenant_id!r}, not {schema!r}"
+        )
+
     df = df.copy()
     if "tenant_id" not in df.columns:
         df["tenant_id"] = tenant_id
-
-    schema, tname = table.split(".", 1) if "." in table else ("public", table)
+    else:
+        foreign = df["tenant_id"].notna() & (df["tenant_id"].astype(str) != tenant_id)
+        if foreign.any():
+            raise TenantScopeError(
+                f"{int(foreign.sum())} row(s) tagged for another tenant; refusing to load "
+                f"into {tenant_id!r}"
+            )
+        df["tenant_id"] = tenant_id
     cols = list(df.columns)
     col_defs = ", ".join(f'"{c}" {_pg_col_type(df[c])}' for c in cols)
 

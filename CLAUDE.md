@@ -47,13 +47,13 @@ These define the project's value. Breaking any one is a regression even if tests
 
 ```
 tenants/*.json          ← the ENTIRE onboarding surface (one file per tenant)
-config/                 ← schema.py (JSON Schema + validator), patch.py (merge-patch + versioning)
+config/                 ← schema.py (JSON Schema + validator), scope.py (tenant scope + agent patch surface), loader.py (load-time gate), patch.py (merge-patch + versioning)
 etl_engine/             ← Airflow-INDEPENDENT: engine, extractors, transformers (registry), validators, loaders
 dags/tenant_dag_factory.py   ← generates one DAG per tenant from tenants/*.json
 agents/                 ← callbacks, classifier, diagnoser, validator, router, sandbox, llm, store
 ml/                     ← make_dataset.py, train.py, error_model.pkl
 scripts/                ← gen_synthetic_data.py, onboard_tenant.py
-tests/                  ← test_etl_engine, test_isolation, test_onboarding_time, test_classifier
+tests/                  ← test_etl_engine, test_isolation, test_onboarding_time, test_classifier, test_config_scope, test_agent
 docs/architecture.md    ← full design document (source of truth for details)
 ```
 
@@ -81,6 +81,8 @@ pytest -q                                     # full test suite
 pytest tests/test_isolation.py -q             # chaos/isolation proof (fail one tenant, others survive)
 pytest tests/test_throughput.py -q            # per-run metrics + concurrent throughput mechanism
 pytest tests/test_classifier.py -q            # asserts held-out accuracy >= 0.85
+pytest tests/test_onboarding_time.py -q       # timed onboarding < 5 min (+ ONBOARDING_LIVE_AIRFLOW=1 for live stack)
+pytest tests/test_config_scope.py -q          # tenant scope, agent patch surface, broken-file containment
 python scripts/gen_synthetic_data.py --days 1 # Faker data sized to exceed 50K rows/day (20k/15k/20k)
 python scripts/init_meta_db.py                # apply meta.* schema to a live DB (idempotent)
 python scripts/run_simulated_day.py           # generate + run all tenants concurrently, print throughput
@@ -88,7 +90,7 @@ python scripts/report_throughput.py           # SUM(rows_loaded) over last day f
 python scripts/rollup_metrics.py               # nightly rollup → meta.daily_metrics (per-tenant + _ALL_)
 python scripts/mttr_report.py                  # manual baseline vs agent-assisted MTTR (% reduction)
 python scripts/demo.py                         # 60-90s demo: happy → break → agent auto-fix → isolation
-python scripts/onboard_tenant.py <tenant_id>  # validate config + create schema/connection (idempotent)
+python scripts/onboard_tenant.py <tenant_id>  # gate + dry-run + schema/registry/pool/connection (idempotent)
 python ml/make_dataset.py && python ml/train.py  # build + evaluate the error classifier
 ```
 
@@ -108,5 +110,6 @@ Detail + Definition-of-Done for each is in `docs/architecture.md §11` and the t
 - [x] **Phase 5** — Error dataset + classifier; `test_classifier.py` asserts ≥ 0.85 (399-row dataset, held-out accuracy 1.00)
 - [x] **Phase 6** — Agentic layer (callback → classify → diagnose → validate → route); broken run yields a persisted, validated fix_proposal; auto-apply + escalate both proven; provider-import guard green
 - [x] **Phase 7** — Metrics/MTTR + README + demo polish (meta.daily_metrics rollup + DAG; mttr_report; README; scripts/demo.py)
+- [x] **Post-audit hardening** — agent patch surface (`config/scope.AGENT_PATCHABLE`); load-time tenant-scope gate in DAG factory/task/onboarding (bad file skipped, not fatal); loader refuses cross-schema writes + foreign `tenant_id` rows; §16 auto-fix loop cap (`auto_fix.max_attempts`, via `dag_run.conf`); onboarding dry-run + `test_onboarding_time.py` (live Airflow: ~32 s to first success); compose fixes (admin user actually created, basic-auth REST, `AIRFLOW_WEB_PORT`, `DATA_DIR=/data`); removed duplicate Phase 2 `pipeline_tenant_a` DAG
 
 **When unsure about a design choice, follow `docs/architecture.md`; if it's silent, prefer the option that best preserves the invariants above.**

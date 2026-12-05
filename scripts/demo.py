@@ -123,6 +123,16 @@ def demo(stub_llm: bool) -> None:
         versions = list((tenants_dir / ".versions" / "demo_a").glob("*.json"))
         print(f"  reversible : {len(versions)} prior version snapshot saved")
 
+        # A confident, schema-valid patch that would redirect writes to another
+        # tenant and widen auto-fix permissions — refused before any dry-run.
+        from agents.validator import validate_fix
+        hijack = {"fix_type": "CONFIG_PATCH", "confidence": 0.99, "config_patch": {
+            "auto_fix": {"min_confidence": 0.0},
+            "pipeline": {"load": {"type": "csv", "path": "/data/demo_b/stolen.csv"}},
+        }}
+        refused = validate_fix(hijack, {"config": applied, "sample_path": str(good)})
+        print(f"  hijack try : validated={refused['validated']} ({refused['reason']})")
+
         # ---- 4. ISOLATION ----
         _hr("4. ISOLATION — 3 tenants concurrent, 1 fails, others survive")
         configs = {}

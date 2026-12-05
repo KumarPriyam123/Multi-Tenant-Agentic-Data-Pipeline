@@ -4,13 +4,17 @@ Airflow imports are intentionally confined to this module (invariant 5:
 nothing in etl_engine/ may import Airflow).
 
 Pattern:
-  • glob tenants/*.json
-  • _build_dag() creates one DAG per config
+  • discover_tenant_configs() validates every tenants/*.json independently
+    (JSON Schema + tenant scope + file-name identity) — invariant 3, fail fast
+  • _build_dag() creates one DAG per VALID config
   • register into globals() so Airflow's DAG-folder scanner picks them up
+
+A broken tenant file is logged and skipped; it never stops the other tenants'
+DAGs from loading (a shared failure would violate invariant 1).
 """
 from __future__ import annotations
 
-import json
+import logging
 import os
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +22,8 @@ from typing import Any
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
+
+from config.loader import discover_tenant_configs
 
 _TENANTS_DIR = Path(os.environ.get("AIRFLOW_HOME", "/opt/airflow")) / "tenants"
 
@@ -76,14 +82,16 @@ def _seed_csv(tenant_id: str, path: Path) -> None:
 
 def _run_etl_task(config_path: str, tenant_id: str, **context: Any) -> dict:
     """Load config, resolve Airflow Connection, seed CSV if absent, run engine."""
-    import json as _json  # noqa: PLC0415
     from pathlib import Path as _Path  # noqa: PLC0415
 
     from airflow.hooks.base import BaseHook  # noqa: PLC0415
 
+    from config.loader import load_tenant_config  # noqa: PLC0415
     from etl_engine.engine import ETLEngine  # noqa: PLC0415
 
-    cfg = _json.loads(_Path(config_path).read_text())
+    # Re-validate at run time: the file may have changed since the DAG was
+    # parsed (human edit or agent auto-fix). A bad config fails here, fast.
+    cfg = load_tenant_config(config_path)
     ds: str = context["ds"]
 
     # Resolve Airflow Connection → plain conn_str so ETLEngine stays Airflow-free
@@ -153,6 +161,8 @@ def _build_dag(cfg: dict[str, Any], config_path: str) -> DAG:
 # Auto-register: one DAG per tenant JSON
 # ---------------------------------------------------------------------------
 
-for _path in sorted(_TENANTS_DIR.glob("*.json")):
-    _cfg = json.loads(_path.read_text())
+_valid, _errors = discover_tenant_configs(_TENANTS_DIR)
+for _name, _reason in _errors.items():
+    logging.getLogger(__name__).error("[dag_factory] skipped %s — %s", _name, _reason)
+for _cfg, _path in _valid:
     globals()[f"dag_{_cfg['tenant_id']}"] = _build_dag(_cfg, str(_path))

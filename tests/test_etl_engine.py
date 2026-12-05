@@ -310,7 +310,7 @@ def test_load_csv(tmp_path: Path) -> None:
 
 
 @requires_postgres
-def test_e2e_csv_to_postgres(tmp_path: Path) -> None:
+def test_e2e_csv_to_postgres(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Happy-path: good rows land in Postgres; bad rows go to quarantine."""
     import psycopg2  # noqa: PLC0415
 
@@ -335,7 +335,7 @@ def test_e2e_csv_to_postgres(tmp_path: Path) -> None:
         conn.commit()
 
     config = {
-        "tenant_id": "tenant_test",
+        "tenant_id": schema,  # loader only writes into the tenant's own schema
         "pipeline": {
             "extract": {"type": "csv", "path": str(csv_path)},
             "transform": [
@@ -361,7 +361,8 @@ def test_e2e_csv_to_postgres(tmp_path: Path) -> None:
     from etl_engine.engine import ETLEngine  # noqa: PLC0415
 
     monkeypatch_cwd = tmp_path
-    os.chdir(monkeypatch_cwd)
+    monkeypatch.chdir(monkeypatch_cwd)  # quarantine is relative to $DATA_DIR (default ./data)
+    monkeypatch.delenv("DATA_DIR", raising=False)
 
     metrics = ETLEngine(config, run_ctx={"run_id": "e2e_test_01"}).run()
 
@@ -377,7 +378,7 @@ def test_e2e_csv_to_postgres(tmp_path: Path) -> None:
     assert count == 2
 
     # Confirm quarantine file written
-    qdir = monkeypatch_cwd / "data" / "tenant_test" / "quarantine"
+    qdir = monkeypatch_cwd / "data" / schema / "quarantine"
     qfiles = list(qdir.glob("*.csv"))
     assert len(qfiles) == 1
     bad_df = pd.read_csv(qfiles[0])
@@ -397,7 +398,7 @@ def test_cast_error_propagates(tmp_path: Path) -> None:
     csv_path.write_text("email,amount\nalice@x.com,not_a_number\n")
 
     config = {
-        "tenant_id": "tenant_test",
+        "tenant_id": "test_p1_cast",
         "pipeline": {
             "extract": {"type": "csv", "path": str(csv_path)},
             "transform": [{"op": "cast", "columns": {"amount": "float"}}],

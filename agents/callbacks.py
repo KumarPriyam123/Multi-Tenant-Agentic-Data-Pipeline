@@ -35,6 +35,15 @@ def _read_log_tail(ti: Any, max_chars: int = 4000) -> str:
         return ""
 
 
+def _auto_fix_attempt(context: dict[str, Any]) -> int:
+    """Chained auto-fix count carried in dag_run.conf by router._retrigger."""
+    conf = getattr(context.get("dag_run"), "conf", None) or {}
+    try:
+        return max(0, int(conf.get("auto_fix_attempt", 0)))
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
 def build_diag_ctx(context: dict[str, Any]) -> dict[str, Any]:
     """Assemble the diagnosis context from an Airflow callback context."""
     ti = context["task_instance"]
@@ -44,6 +53,7 @@ def build_diag_ctx(context: dict[str, Any]) -> dict[str, Any]:
     except Exception:
         config = {}
     return {
+        "auto_fix_attempt": _auto_fix_attempt(context),
         "tenant_id": tenant_id,
         "task_id": getattr(ti, "task_id", ""),
         "log_excerpt": _read_log_tail(ti),

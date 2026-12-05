@@ -51,6 +51,17 @@ def _extract_postgres(cfg: dict[str, Any], run_ctx: dict[str, Any]) -> pd.DataFr
         "POSTGRES_DSN",
         "postgresql://tenant_admin:changeme@localhost:5434/tenant_platform",
     )
+    if "table" in cfg:
+        # Preferred form: a single schema-qualified table, quoted as identifiers
+        # so it can be checked for tenant scope (config/scope.py) and never
+        # smuggle SQL.
+        from psycopg2 import sql  # noqa: PLC0415
+
+        schema, name = cfg["table"].split(".", 1)
+        stmt = sql.SQL("SELECT * FROM {}.{}").format(sql.Identifier(schema), sql.Identifier(name))
+        with psycopg2.connect(conn_str) as conn:
+            return pd.read_sql_query(stmt.as_string(conn), conn)
+
     query = _render(cfg["query"], run_ctx)
     with psycopg2.connect(conn_str) as conn:
         return pd.read_sql_query(query, conn)

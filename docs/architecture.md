@@ -388,6 +388,8 @@ Isolation is not a single feature — it is enforced at **five independent layer
 | **Credentials** | Per-tenant Airflow **Connections** (`tenant_a_db`), never shared | Credential reuse leaking access across tenants |
 | **Storage** | Tenant-prefixed paths (`/data/{tenant_id}/...`) | One tenant's task touching another's files |
 
+**Enforcement.** These layers are checked, not just conventional. `config/loader.py` runs a load-time gate on every tenant file (DAG-factory parse, task start, onboarding): JSON Schema, then `config/scope.py` — pool must be `<tenant_id>_pool`, connection `<tenant_id>_db`, Postgres tables `<tenant_id>.<name>`, file paths under `/data/<tenant_id>/`, no inline `conn_str`, and the file name must equal `tenant_id`. Postgres sources name a `table` rather than free-form SQL, because cross-schema reads in arbitrary SQL cannot be ruled out statically. Discovery validates each file independently, so one broken tenant file is logged and skipped instead of failing the factory module for everyone. The loader repeats the data-layer check as defense-in-depth: it refuses to write outside `<tenant_id>.*` and refuses rows tagged with a different `tenant_id`.
+
 **Failure isolation** is the property that ties these together: because each tenant has its own DAG, its own pool, and its own data schema, a failure (even a crash, even bad data, even an exhausted retry budget) is *contained* to that tenant's DAG run. Airflow continues scheduling and running every other tenant's DAG normally. This is exactly the property §12.2 tests by deliberately failing one tenant mid-run and asserting the others complete untouched.
 
 > **Production note.** For stronger isolation than a shared scheduler can give, the same config-driven model maps cleanly onto *per-tenant worker queues* (Celery queues) or even *namespace-per-tenant* on Kubernetes. v1 uses pools because they deliver the isolation guarantee the claims require with far less operational weight.
@@ -590,6 +592,8 @@ def validate_fix(proposal: dict, ctx: dict) -> dict:
     return {"validated": True, "candidate_config": candidate}
 ```
 
+**Patch surface.** Before either check, the patch itself must stay inside the fields an agent is allowed to edit — `pipeline.transform`, `pipeline.validate`, `pipeline.extract.options` (`config/scope.AGENT_PATCHABLE`). A patch naming `tenant_id`, `resources`, `auto_fix`, `schedule` or any load/extract target is rejected outright. Without this, a schema-valid patch could redirect a tenant's writes into another tenant's schema, or lower its own `min_confidence`, and the dry-run (which swaps source and sink for temp files) would never notice.
+
 The routing rule (`agents/router.py`) then enforces a **conjunction** of conditions before anything is auto-applied:
 
 ```
@@ -599,6 +603,7 @@ AUTO-APPLY  iff
   AND tenant.auto_fix.enabled is True
   AND proposal.fix_type ∈ tenant.auto_fix.allowed_fix_types
   AND proposal.confidence >= tenant.auto_fix.min_confidence
+  AND dag_run.conf.auto_fix_attempt < tenant.auto_fix.max_attempts   (loop cap, default 3; §16)
 
 OTHERWISE  ──► ESCALATE: write to the human review queue with the full
                diagnosis, the proposed patch, and the validation verdict attached.
@@ -823,7 +828,7 @@ The key point: whether the fix is auto-applied or escalated, **the diagnosis is 
 1. Copy an existing config:        cp tenants/tenant_a.json tenants/tenant_d.json
 2. Edit fields (id, source path, transform ops, load target)        ~2–3 min
 3. Validate locally:               python scripts/onboard_tenant.py tenant_d
-      → runs validate_config_schema() and a dry-run on a sample
+      → JSON Schema + tenant scope (config/loader.py) and a dry-run on a sample
       → FAILS FAST with a precise message if anything is wrong
 4. Create schema + connection:     handled by onboard_tenant.py (idempotent)
 5. Airflow auto-discovers the new config on its next DAG-folder scan
@@ -910,7 +915,7 @@ The number is *observed from the metadata table*, not hand-waved.
 This is the literal proof of the isolation claim.
 
 ### 12.3 "<5 minutes onboarding" → timed onboarding test
-`test_onboarding_time.py`: start a timer, drop a new config, run `onboard_tenant.py`, wait for the first successful DAG run, stop the timer. Assert under five minutes. (The fail-fast schema validation is what keeps this reliably fast.)
+`test_onboarding_time.py`: start a timer, drop a new config, run `onboard_tenant.py`, wait for the first successful DAG run, stop the timer. Assert under five minutes. (The fail-fast schema validation is what keeps this reliably fast.) The default variant runs the same steps the DAG task runs (load-time gate → connection → engine) and needs only Postgres; `ONBOARDING_LIVE_AIRFLOW=1` runs the literal version against the compose stack — the real factory picks the file up, the scheduler runs it, and the timer stops on the first `success` DAG run (measured ≈ 32 s). Companion tests assert that a misconfigured tenant is rejected before any schema, pool or connection is created.
 
 ### 12.4 "85%+ accuracy" → held-out evaluation
 `test_classifier.py`: load `error_model.pkl`, evaluate on a stratified held-out split, assert accuracy ≥ 0.85, and save a `classification_report` + confusion matrix as artifacts you can screenshot.
@@ -986,7 +991,8 @@ A lightweight Airflow DAG can roll these up nightly into a `meta.daily_metrics` 
 | One tenant still impacts others via shared DB | Schema-per-tenant + connection pooling limits per tenant; production path escalates to per-tenant queues/namespaces. |
 | Celery/Redis becomes a bottleneck under load | Scale workers horizontally; pools cap per-tenant slot usage so scaling is fair. |
 | Vendor lock-in / cost (LLM) | Provider-agnostic client (Appendix C) lets you switch OpenAI ↔ Groq by env var; classifier handles routing cheaply so the LLM is called only on actual failures. |
-| Auto-fix loops (a fix triggers another failure) | Cap auto-fix attempts per run; after N failed auto-fixes, force escalation. |
+| Auto-fix loops (a fix triggers another failure) | Each agent re-trigger carries `auto_fix_attempt` in `dag_run.conf`; once `auto_fix.max_attempts` (default 3) chained auto-fix runs have failed, the router forces escalation. |
+| Agent patch widens its own reach (redirects writes, lowers its confidence floor) | Patches are limited to `pipeline.transform` / `.validate` / `.extract.options`; identity, resources, auto-fix policy and load/extract targets are human-only (§6.5.6). |
 
 ---
 

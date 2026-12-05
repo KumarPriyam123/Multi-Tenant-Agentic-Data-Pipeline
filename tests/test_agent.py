@@ -138,6 +138,23 @@ def test_validate_rejects_schema_invalid_patch(sample_csv: Path) -> None:
     assert "schema" in verdict["reason"]
 
 
+@pytest.mark.parametrize("patch", [
+    {"tenant_id": "tenant_b"},                                           # rename the tenant
+    {"auto_fix": {"min_confidence": 0.0}},                               # widen own permissions
+    {"pipeline": {"load": {"table": "tenant_b.records"}}},               # cross-tenant write
+    {"pipeline": {"extract": {"path": "/data/tenant_b/input/x.csv"}}},   # cross-tenant read
+    {"resources": {"pool": "tenant_b_pool"}},                            # steal another pool
+])
+def test_validate_rejects_patch_outside_agent_surface(sample_csv: Path, patch: dict) -> None:
+    """Even a schema-valid, dry-run-clean patch is refused if it names a protected field."""
+    candidate = apply_merge_patch(_base_cfg(), patch)
+    assert validator.validate_config_schema(candidate)[0]  # would pass the schema alone
+    proposal = {"fix_type": "CONFIG_PATCH", "config_patch": patch, "confidence": 0.99}
+    verdict = validator.validate_fix(proposal, _ctx(sample_csv))
+    assert verdict["validated"] is False
+    assert "protected field" in verdict["reason"]
+
+
 # ---------------------------------------------------------------------------
 # Diagnoser: defensive JSON parsing, never eval
 # ---------------------------------------------------------------------------
@@ -209,6 +226,60 @@ def test_route_escalates_when_validation_failed(monkeypatch: pytest.MonkeyPatch,
     verdict = {"validated": False, "reason": "dry-run failed: boom"}
     decision = router.route(proposal, verdict, _ctx(sample_csv))
     assert decision["outcome"] == "escalated"
+
+
+# ---------------------------------------------------------------------------
+# Router: auto-fix loop cap (architecture §16)
+# ---------------------------------------------------------------------------
+
+def test_route_loop_cap_forces_escalation(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, sample_csv: Path) -> None:
+    tenants = _router_env(monkeypatch, tmp_path)
+    proposal = {"fix_type": "CONFIG_PATCH", "config_patch": _FIX_PATCH, "confidence": 0.99}
+    verdict = {"validated": True, "candidate_config": apply_merge_patch(_base_cfg(), _FIX_PATCH)}
+
+    # Default cap is 3: chained attempts 0,1,2 may auto-apply, the 3rd chained failure escalates.
+    for attempt in range(router.DEFAULT_MAX_ATTEMPTS):
+        ctx = {**_ctx(sample_csv), "auto_fix_attempt": attempt}
+        decision = router.route(proposal, verdict, ctx)
+        assert decision["outcome"] == "auto_applied"
+        assert decision["auto_fix_attempt"] == attempt + 1
+
+    ctx = {**_ctx(sample_csv), "auto_fix_attempt": router.DEFAULT_MAX_ATTEMPTS}
+    decision = router.route(proposal, verdict, ctx)
+    assert decision["outcome"] == "escalated"
+    assert "loop cap" in decision["reason"]
+    assert len(list((tenants / ".versions" / "tenant_x").glob("*.json"))) >= 1
+
+
+def test_route_loop_cap_respects_tenant_max_attempts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, sample_csv: Path) -> None:
+    _router_env(monkeypatch, tmp_path)
+    cfg = _base_cfg()
+    cfg["auto_fix"]["max_attempts"] = 1
+    proposal = {"fix_type": "CONFIG_PATCH", "config_patch": _FIX_PATCH, "confidence": 0.99}
+    verdict = {"validated": True, "candidate_config": apply_merge_patch(cfg, _FIX_PATCH)}
+    assert router.route(proposal, verdict, {**_ctx(sample_csv, cfg), "auto_fix_attempt": 0})["outcome"] == "auto_applied"
+    assert router.route(proposal, verdict, {**_ctx(sample_csv, cfg), "auto_fix_attempt": 1})["outcome"] == "escalated"
+
+
+def test_retrigger_carries_attempt_in_dag_run_conf(monkeypatch: pytest.MonkeyPatch) -> None:
+    import requests
+
+    sent: dict = {}
+    monkeypatch.setattr(requests, "post", lambda url, json=None, **kw: sent.update(url=url, body=json))
+    router._retrigger("tenant_x", {}, 2)
+    assert sent["url"].endswith("/dags/pipeline_tenant_x/dagRuns")
+    assert sent["body"]["conf"] == {"triggered_by": "agent_auto_fix", "auto_fix_attempt": 2}
+
+
+def test_callback_reads_attempt_from_dag_run_conf() -> None:
+    from types import SimpleNamespace
+
+    from agents import callbacks
+
+    assert callbacks._auto_fix_attempt({"dag_run": SimpleNamespace(conf={"auto_fix_attempt": 2})}) == 2
+    assert callbacks._auto_fix_attempt({"dag_run": SimpleNamespace(conf=None)}) == 0  # scheduled run
+    assert callbacks._auto_fix_attempt({}) == 0
+    assert callbacks._auto_fix_attempt({"dag_run": SimpleNamespace(conf={"auto_fix_attempt": "x"})}) == 0
 
 
 # ---------------------------------------------------------------------------

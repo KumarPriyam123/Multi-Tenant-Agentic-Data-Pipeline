@@ -18,11 +18,16 @@ x-airflow-common: &airflow-common
       db+postgresql://${POSTGRES_USER:-tenant_admin}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-tenant_platform}
     # Webserver
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY:-dev-secret-key}
+    # REST API: basic auth is what scripts/onboard_tenant.py (pools/connections)
+    # and agents/router.py (auto-fix re-trigger) use; session keeps the UI working.
+    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
     # Reduce log noise in dev
     AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "30"
     # ETL engine env — containers reach postgres on the "postgres" hostname
     POSTGRES_DSN: >-
       postgresql://${POSTGRES_USER:-tenant_admin}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-tenant_platform}
+    # Storage root: quarantine + inputs land under /data/<tenant_id>/ (mounted volume)
+    DATA_DIR: /data
     # Make project packages importable (etl_engine, config, agents, …)
     PYTHONPATH: /opt/airflow
   volumes:
@@ -75,24 +80,23 @@ services:
   airflow-init:
     <<: *airflow-common
     entrypoint: /bin/bash
-    command: >-
-      -c "
-      airflow db migrate &&
-      airflow users create
-        --username admin
-        --firstname Admin
-        --lastname User
-        --role Admin
-        --email admin@example.com
-        --password admin || true
-      "
+    # One logical line per command: a folded (>-) scalar keeps newlines on
+    # more-indented lines, which used to split `users create` from its flags.
+    # Dev-only credentials; override via env for anything shared.
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create --username "${AIRFLOW_ADMIN_USER:-admin}" --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" --firstname Admin --lastname User --role Admin --email admin@example.com || true
     restart: "no"
 
   airflow-webserver:
     <<: *airflow-common
     command: webserver
     ports:
-      - "8080:8080"
+      # Host port is overridable when 8080 is taken: AIRFLOW_WEB_PORT=8090 docker-compose up -d
+      # (then point scripts at it: AIRFLOW_API_URL=http://localhost:8090/api/v1)
+      - "${AIRFLOW_WEB_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
       interval: 30s

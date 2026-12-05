@@ -37,6 +37,9 @@ TENANT_SCHEMA: dict[str, Any] = {
                     },
                 },
                 "min_confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                # Auto-fix loop cap (architecture §16): after this many chained
+                # auto-fix re-runs, the next proposal is forced to escalate.
+                "max_attempts": {"type": "integer", "minimum": 1},
             },
         },
         "pipeline": {
