@@ -36,10 +36,18 @@ def check(
             bad_mask |= df[col].isna()
 
         if col_type in ("float", "int", "number", "integer"):
+            # CSV columns with a single malformed field can arrive entirely
+            # as text. Compare a numeric view and keep the source rows intact.
+            values = pd.to_numeric(df[col], errors="coerce")
+            invalid = values.isna() | values.isin([float("inf"), float("-inf")])
+            if col_type in ("int", "integer"):
+                invalid |= values.mod(1).ne(0)
             if "min" in rules:
-                bad_mask |= df[col].notna() & (df[col] < rules["min"])
+                invalid |= values.lt(rules["min"])
             if "max" in rules:
-                bad_mask |= df[col].notna() & (df[col] > rules["max"])
+                invalid |= values.gt(rules["max"])
+            # Only original nulls qualify for the optional-field exemption.
+            bad_mask |= df[col].notna() & invalid
 
     bad = df[bad_mask].copy()
     good = df[~bad_mask].copy()
