@@ -222,6 +222,34 @@ def test_validator_quarantine_mode() -> None:
     assert good["email"].iloc[0] == "a@x.com"
 
 
+@pytest.mark.parametrize("kind", ["float", "number", "int", "integer"])
+def test_numeric_csv_values_are_checked_without_rewriting_rows(kind: str) -> None:
+    df = pd.DataFrame({"n": ["0", "oops", None, "-1", "10", "11", "1.5"]},
+                      index=[7, 9, 10, 11, 13, 14, 20])
+    original = df.copy()
+    cfg = {"schema": {"n": {"type": kind, "min": 0, "max": 10}}}
+    good, bad = check(df, cfg)
+    valid = [7, 10, 13] if kind in ("int", "integer") else [7, 10, 13, 20]
+    pd.testing.assert_frame_equal(good, original.loc[valid])
+    pd.testing.assert_frame_equal(bad, original.drop(valid))
+    pd.testing.assert_frame_equal(df, original)
+
+
+def test_numeric_rules_without_bounds_reject_invalid_and_nonfinite_values() -> None:
+    df = pd.DataFrame({"n": ["7", "bad", "inf", "-inf", pd.NA]}, dtype="string")
+    cfg = {"schema": {"n": {"type": "number", "required": True}}}
+    good, bad = check(df, cfg)
+    assert good.index.tolist() == [0]
+    assert bad.index.tolist() == [1, 2, 3, 4]
+
+
+def test_numeric_fail_mode_reports_bad_rows_instead_of_comparison_error() -> None:
+    df = pd.DataFrame({"n": ["1", "oops"]})
+    cfg = {"schema": {"n": {"type": "int", "min": 0}}, "on_violation": "fail"}
+    with pytest.raises(ValueError, match="Validation failed: 1 bad rows"):
+        check(df, cfg)
+
+
 def test_validator_fail_mode() -> None:
     df = pd.DataFrame({"email": [None], "amount": [10.0], "age": [25.0]})
     cfg = {
