@@ -4,6 +4,7 @@ Register a new operation with @op("name"). Never add if/elif dispatch chains.
 """
 from __future__ import annotations
 
+from numbers import Real
 from typing import Any, Callable
 
 import pandas as pd
@@ -36,11 +37,29 @@ def _rename(df: pd.DataFrame, step: dict[str, Any]) -> pd.DataFrame:
     return df.rename(columns=step["map"])
 
 
+_TEXT_BOOLEANS = {"true": True, "1": True, "false": False, "0": False}
+
+
+def _parse_flag(value: Any, column: str) -> Any:
+    if isinstance(value, Real) and value in (0, 1):
+        return bool(value)
+    if not isinstance(value, str):
+        return value
+    key = value.strip().lower()
+    if key not in _TEXT_BOOLEANS:
+        raise ValueError(f"Expected true, false, 1 or 0 in column {column!r}")
+    return _TEXT_BOOLEANS[key]
+
+
 @op("cast")
 def _cast(df: pd.DataFrame, step: dict[str, Any]) -> pd.DataFrame:
     df = df.copy()
     for col, dtype in step["columns"].items():
-        df[col] = df[col].astype(dtype)  # surfaces type errors by design — agent catches these
+        values = df[col]
+        # astype(bool) treats every nonempty string, including "false", as true.
+        if dtype in ("bool", "boolean") and pd.api.types.is_string_dtype(values.dtype):
+            values = values.map(lambda value: _parse_flag(value, col))
+        df[col] = values.astype(dtype)
     return df
 
 

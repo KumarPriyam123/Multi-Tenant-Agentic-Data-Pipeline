@@ -137,6 +137,30 @@ def test_op_cast_numeric(raw_df: pd.DataFrame) -> None:
     assert out["amount"].dtype == float
 
 
+@pytest.mark.parametrize("dtype", ["bool", "boolean"])
+def test_cast_parses_text_flags_without_changing_source(dtype: str) -> None:
+    flags = ["false", "0", " TRUE ", "1", "False", True, 0]
+    df = pd.DataFrame({"paid": flags}, index=range(10, 17))
+    out = apply(df, {"op": "cast", "columns": {"paid": dtype}})
+    assert out["paid"].tolist() == [False, False, True, True, False, True, False]
+    assert str(out["paid"].dtype) == dtype
+    assert out.index.equals(df.index)
+    assert df["paid"].tolist() == flags
+
+
+def test_cast_nullable_boolean_preserves_missing_values() -> None:
+    df = pd.DataFrame({"paid": ["0", None, "true"]})
+    out = apply(df, {"op": "cast", "columns": {"paid": "boolean"}})
+    assert out["paid"].isna().tolist() == [False, True, False]
+
+
+@pytest.mark.parametrize("value", ["unknown", "", "2"])
+def test_cast_rejects_ambiguous_text_flags(value: str) -> None:
+    df = pd.DataFrame({"paid": ["true", value]})
+    with pytest.raises(ValueError, match="paid"):
+        apply(df, {"op": "cast", "columns": {"paid": "bool"}})
+
+
 def test_op_cast_raises_on_bad_data() -> None:
     df = pd.DataFrame({"x": ["not_a_number"]})
     with pytest.raises((ValueError, TypeError)):
